@@ -1,0 +1,1193 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}{{ state_name }} — Civic Mirror{% endblock %}
+{% block meta_description %}All elected officials in {{ state_name }} — from governor to school board. See their records, bills, donors, and contact info.{% endblock %}
+{% block og_title %}{{ state_name }} — Civic Mirror{% endblock %}
+{% block og_description %}All elected officials in {{ state_name }} — from governor to school board. See their records, bills, donors, and contact info.{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://civic-mirror.com/"},
+        {"@type": "ListItem", "position": 2, "name": "{{ state_name }}"}
+    ]
+}
+</script>
+{% for sv in state_videos %}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "{{ sv.title|default:'Featured Video' }}",
+    "description": "{{ sv.title|default:'Featured video' }} — {{ state_name }} elected officials on Civic Mirror.",
+    "uploadDate": "{{ sv.created_at|date:'c' }}",
+    "contentUrl": "{{ sv.video_url }}",
+    "embedUrl": "{{ sv.embed_url }}",
+    "thumbnailUrl": "https://img.youtube.com/vi/{{ sv.youtube_id }}/hqdefault.jpg"
+}
+</script>
+{% endfor %}
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "{{ state_name }} Elected Officials — Civic Mirror",
+    "description": "All elected officials in {{ state_name }} — from governor to school board. Voting records, bills, donors, and contact info.",
+    "url": "https://civic-mirror.com/state/{{ state_code }}/",
+    "isPartOf": {"@type": "WebSite", "name": "Civic Mirror", "url": "https://civic-mirror.com"}
+}
+</script>
+{% endblock %}
+
+{% block extra_css %}
+html { height: 100%; }
+body { height: 100%; margin: 0; display: flex; flex-direction: column; overflow: hidden; }
+.county-bar { display: none !important; }
+
+.state-surface {
+    display: flex;
+    gap: 0;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* LEFT: Officials table */
+#state-left {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px;
+    min-width: 380px;
+}
+
+#state-left .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#state-left h1 {
+    font-size: 1.15em;
+    color: #e0e0e0;
+}
+
+#state-left h1 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+#state-left .meta {
+    font-size: 0.82em;
+    color: #888;
+}
+
+/* Officials table */
+#officials-table {
+    width: 100%;
+    table-layout: auto;
+    border-collapse: collapse;
+}
+
+#officials-table th {
+    font-size: 0.75em;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 6px 10px;
+    text-align: left;
+    position: sticky;
+    top: 0;
+    background: #0f1117;
+    z-index: 10;
+}
+
+#officials-table td {
+    padding: 5px 10px;
+    font-size: 0.88em;
+    border-top: 1px solid #1a1d27;
+}
+
+.level-group-header {
+    cursor: pointer;
+    background: #1a1a2e;
+    border-top: 2px solid #333;
+    user-select: none;
+}
+/* Start all groups collapsed — no flash of expanded content */
+tr[class*="group-rows-"] {
+    display: none;
+}
+
+.level-group-header td {
+    padding: 6px 12px;
+    font-size: 0.78em;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.locality-header {
+    background: #151520;
+    border-top: 1px solid #2a2a3e;
+}
+
+.locality-label {
+    padding: 4px 16px !important;
+    font-size: 0.72em;
+    font-weight: 600;
+    color: #8ab4f8;
+    letter-spacing: 0.04em;
+}
+
+.county-row:hover {
+    background: #1a1d27;
+}
+.candidate-row {
+    background: #1a1a10 !important;
+    border-left: 2px solid #d4a843;
+}
+.candidate-row:hover {
+    background: #2a2a1a !important;
+}
+
+.county-row.active-evidence {
+    background: #1a2a3a;
+}
+
+.name-cell {
+    cursor: pointer;
+}
+
+.name-cell:hover span {
+    color: #7eb8ff;
+}
+
+.party-dot {
+    font-size: 0.75em;
+    font-weight: 600;
+    margin-right: 6px;
+}
+
+.party-dot.party-r { color: #f87171; }
+.party-dot.party-d { color: #60a5fa; }
+.party-dot.party-i { color: #fbbf24; }
+.party-dot.party-l { color: #34d399; }
+.party-dot.party-g { color: #4ade80; }
+.party-dot.party-u { color: #555; }
+
+.ev-badge {
+    background: #2a3a2a;
+    color: #4caf7d;
+    font-size: 0.72em;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-left: 4px;
+}
+
+.tag-positive { display:inline-block;background:#4caf7d;color:#12121e;border-radius:3px;padding:1px 5px;font-size:0.75em;font-weight:700; }
+.tag-bad { display:inline-block;background:#e74c3c;color:#fff;border-radius:3px;padding:1px 5px;font-size:0.75em;font-weight:700; }
+.tag-questionable { display:inline-block;background:#f39c12;color:#12121e;border-radius:3px;padding:1px 5px;font-size:0.75em;font-weight:700; }
+.tag-neutral { display:inline-block;background:#7eb8f7;color:#12121e;border-radius:3px;padding:1px 5px;font-size:0.75em;font-weight:700; }
+
+.verdict-pips { margin-left:6px; white-space:nowrap; }
+
+#factoid-filter-bar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 0 8px 0;
+    flex-wrap: wrap;
+}
+
+#factoid-filter-bar .filter-btn {
+    padding: 3px 10px;
+    font-size: 0.78em;
+    background: #2a2a3e;
+    border: 1px solid #444;
+    border-radius: 3px;
+    cursor: pointer;
+    color: #aaa;
+}
+
+#factoid-filter-bar .filter-btn.selected {
+    background: #3a3a5e;
+    font-weight: 600;
+}
+
+#factoid-filter-bar .filter-btn[data-filter="positive"] { color: #4caf7d; border-color: #4caf7d; }
+#factoid-filter-bar .filter-btn[data-filter="bad"] { color: #e74c3c; border-color: #e74c3c; }
+#factoid-filter-bar .filter-btn[data-filter="questionable"] { color: #f39c12; border-color: #f39c12; }
+#factoid-filter-bar .filter-btn[data-filter="neutral"] { color: #7eb8f7; border-color: #7eb8f7; }
+
+.crosspost-item { opacity: 0.7; }
+.crosspost-label { font-size: 0.7em; color: #888; font-style: italic; margin-bottom: 4px; }
+.pinned-badge { font-size: 0.65em; color: #f39c12; margin-left: 6px; }
+.social-item { opacity: 0.8; }
+.social-badge { font-size: 0.62em; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: rgba(136,136,136,0.25); color: #888; margin-left: 4px; }
+
+#crosspost-toggle, #socials-toggle {
+    font-size: 0.72em;
+    color: #666;
+    cursor: pointer;
+    display: none;
+}
+#crosspost-toggle input, #socials-toggle input { margin-right: 3px; }
+
+.photo-avatar:hover { border-color:#7eb8f7 !important; }
+
+.date-cell { color:#888; font-size:0.82em; white-space:nowrap; }
+
+.office-cell {
+    color: #888;
+    font-size: 0.82em;
+}
+
+/* RIGHT: Evidence panel */
+#evidence-panel {
+    width: 40%;
+    border-left: 1px solid #333;
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+    display: none;
+    flex-direction: column;
+    background: #16213e;
+}
+
+#evidence-panel.open {
+    display: flex;
+}
+
+/* When panel opens, shrink left */
+.state-surface.panel-open #state-left {
+    flex: 0 0 60%;
+}
+
+.state-surface.panel-open #evidence-panel {
+    display: flex;
+    flex: 0 0 40%;
+}
+
+.state-surface.issue-open #state-left {
+    flex: 0 0 25%;
+}
+
+.state-surface.issue-open #evidence-panel {
+    display: flex;
+    flex: 0 0 75%;
+}
+
+#panel-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid #333;
+    flex-shrink: 0;
+}
+
+#panel-header .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+#panel-header .name-block {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.panel-photo {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #2a2d37;
+    flex-shrink: 0;
+}
+
+.panel-photo-placeholder {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #2a2d37;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    color: #555;
+    flex-shrink: 0;
+}
+
+#panel-name {
+    font-weight: 700;
+    font-size: 1.05em;
+    color: #e0e0e0;
+}
+
+#panel-office {
+    font-size: 0.82em;
+    color: #7eb8ff;
+}
+
+#panel-district {
+    font-size: 0.78em;
+    color: #888;
+}
+
+#panel-close {
+    background: none;
+    border: none;
+    color: #888;
+    font-size: 1.3em;
+    cursor: pointer;
+    padding: 0 4px;
+}
+
+#panel-close:hover { color: #e0e0e0; }
+
+.contact-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    font-size: 0.8em;
+}
+
+.contact-pills a, .contact-pills span {
+    padding: 3px 10px;
+    background: #2a2d37;
+    border-radius: 3px;
+    color: #7eb8ff;
+}
+.contact-ctx-menu {
+    display: none; position: fixed; z-index: 1200; background: #1a1d27; border: 1px solid #444;
+    border-radius: 6px; padding: 4px 0; box-shadow: 0 4px 16px rgba(0,0,0,0.7); min-width: 140px;
+}
+.contact-ctx-menu .ctx-item {
+    padding: 6px 14px; font-size: 0.82em; color: #ccc; cursor: pointer;
+}
+.contact-ctx-menu .ctx-item:hover { background: #2a2d37; color: #7eb8ff; }
+.contact-ctx-edit {
+    display: none; position: fixed; z-index: 1200; background: #1a1d27; border: 1px solid #7eb8ff;
+    border-radius: 6px; padding: 8px 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.7);
+}
+.contact-ctx-edit input {
+    padding: 4px 8px; background: #12121e; border: 1px solid #444; border-radius: 3px;
+    color: #e0e0e0; font-size: 0.85em; width: 200px; outline: none; font-family: inherit;
+}
+.contact-ctx-edit input:focus { border-color: #7eb8ff; }
+.contact-ctx-edit .ctx-save-btn {
+    padding: 4px 10px; background: #4caf7d; color: #12121e; border: none; border-radius: 3px;
+    font-size: 0.82em; font-weight: 700; cursor: pointer; margin-left: 4px;
+}
+
+/* Evidence items */
+#evidence-mode {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 18px;
+}
+
+#evidence-mode .section-label {
+    font-size: 0.75em;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 10px;
+}
+
+.evidence-item {
+    background: #1a1d27;
+    border: 1px solid #2a2d37;
+    border-radius: 5px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+}
+
+.evidence-item .type-tag {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 0.68em;
+    font-weight: 600;
+    background: #2a2d37;
+    color: #9ca3af;
+    text-transform: uppercase;
+    margin-right: 6px;
+}
+
+.evidence-item .ev-title {
+    font-size: 0.88em;
+    color: #e0e0e0;
+    font-weight: 500;
+}
+
+.evidence-item .ev-title a {
+    color: #7eb8ff;
+}
+
+.evidence-item .ev-text {
+    font-size: 0.82em;
+    color: #9ca3af;
+    margin-top: 4px;
+    line-height: 1.4;
+}
+
+.evidence-item .ev-date {
+    font-size: 0.72em;
+    color: #555;
+    margin-top: 6px;
+}
+
+.empty-panel-msg {
+    color: #555;
+    font-size: 0.88em;
+    text-align: center;
+    padding: 30px 0;
+}
+
+/* Bills mode */
+#bills-mode {
+    display: none; flex-direction: column; flex: 1; overflow: hidden;
+}
+#bills-mode .bill-list-item {
+    padding: 8px 14px; border-bottom: 1px solid #222; cursor: pointer;
+}
+#bills-mode .bill-list-item:hover { background: #16202c; }
+#bills-mode .bill-list-item.active { background: #1a2a3a; }
+
+/* Rulings mode */
+#rulings-mode { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+
+/* Research mode */
+#research-mode { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+
+@keyframes fetchSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* Collapse toggle */
+#collapse-all-btn {
+    cursor: pointer;
+    color: #666;
+    font-size: 0.9em;
+    margin-right: 6px;
+    user-select: none;
+}
+
+/* Empty placeholder when panel not open — now contains the county map */
+#panel-placeholder {
+    width: 40%;
+    border-left: 1px solid #1a1d27;
+    display: flex;
+    flex-direction: column;
+    color: #e0e0e0;
+    font-size: 0.9em;
+    padding: 0;
+    position: relative;
+}
+
+.state-surface.panel-open #panel-placeholder {
+    display: none;
+}
+
+/* County map */
+#county-map {
+    flex: 1;
+    min-height: 300px;
+    background: #0f1117;
+}
+
+/* 3-column info strip below officials table */
+#state-info-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid #2a2d37;
+    margin-top: 12px;
+}
+
+.info-col {
+    background: #13151d;
+    border: 1px solid #2a2d37;
+    border-radius: 6px;
+    padding: 10px 12px;
+    min-height: 80px;
+}
+
+.info-col h3 {
+    font-size: 0.72em;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #888;
+    margin: 0 0 8px 0;
+}
+
+.worst-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+    border-bottom: 1px solid #1a1d27;
+}
+
+.worst-stat:last-child { border-bottom: none; }
+
+.donor-row { cursor: pointer; }
+.donor-row:hover { background: #1a1d27; }
+
+.donor-detail-popup {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: #1a1d27;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 16px 20px;
+    z-index: 9999;
+    min-width: 320px;
+    max-width: 480px;
+    max-height: 70vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+}
+.donor-detail-popup h3 {
+    font-size: 0.95em;
+    color: #e8a838;
+    margin: 0 0 6px 0;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.donor-detail-popup .donor-meta {
+    font-size: 0.78em;
+    color: #888;
+    margin-bottom: 10px;
+    line-height: 1.5;
+}
+.donor-detail-popup .donor-recipient {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid #252830;
+    font-size: 0.82em;
+}
+.donor-detail-popup .donor-recipient:last-child { border-bottom: none; }
+.donor-detail-popup .dr-name { color: #ccc; cursor: pointer; }
+.donor-detail-popup .dr-name:hover { color: #4caf7d; }
+.donor-detail-popup .dr-office { color: #666; font-size: 0.85em; }
+.donor-detail-popup .dr-amt { color: #e8a838; font-weight: 600; white-space: nowrap; }
+.donor-detail-popup .dr-party {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+}
+.donor-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 9998;
+}
+
+.worst-stat-label {
+    font-size: 0.78em;
+    color: #ccc;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 70%;
+}
+
+.worst-stat-rank {
+    font-size: 0.75em;
+    font-weight: 700;
+    color: #e74c3c;
+    white-space: nowrap;
+}
+
+.worst-stat-value {
+    font-size: 0.68em;
+    color: #888;
+    margin-left: 4px;
+}
+
+.passed-bill {
+    padding: 5px 6px;
+    border-bottom: 1px solid #1a1d27;
+    cursor: pointer;
+    border-radius: 3px;
+}
+
+.passed-bill:last-child { border-bottom: none; }
+.passed-bill:hover { background: #1a1d27; }
+.passed-bill.active { background: #1a2a3e; border-left: 2px solid #7eb8ff; }
+
+.passed-bill-title {
+    font-size: 0.78em;
+    color: #ccc;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.3;
+}
+
+.passed-bill-meta {
+    font-size: 0.68em;
+    color: #888;
+    margin-top: 2px;
+}
+
+.passed-bill-stage {
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.65em;
+    letter-spacing: 0.03em;
+}
+
+.passed-bill-stage.signed { color: #4caf7d; }
+.passed-bill-stage.enrolled { color: #f39c12; }
+.passed-bill-stage.passed { color: #7eb8ff; }
+.passed-bill-stage.vetoed { color: #e74c3c; }
+.passed-bill-stage.engrossed { color: #a78bfa; }
+
+#passed-viewer {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #111320;
+    border: 1px solid #2a3a5e;
+    border-radius: 4px;
+    display: none;
+    font-size: 0.78em;
+    line-height: 1.5;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+#passed-viewer .pv-impact {
+    color: #f39c12;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+#passed-viewer .pv-summary {
+    color: #bbb;
+}
+
+#passed-viewer .pv-link {
+    display: inline-block;
+    margin-top: 6px;
+    color: #7eb8ff;
+    font-size: 0.9em;
+}
+
+#passed-viewer .pv-close {
+    float: right;
+    color: #666;
+    cursor: pointer;
+    font-size: 1.1em;
+}
+
+#passed-viewer .pv-close:hover { color: #e0e0e0; }
+
+.legisswipe-btn {
+    display: inline-block;
+    padding: 4px 14px;
+    background: #7eb8ff;
+    color: #0f1117;
+    font-weight: 700;
+    font-size: 0.78em;
+    border-radius: 4px;
+    text-decoration: none;
+    transition: background 0.2s;
+}
+.legisswipe-btn:hover {
+    background: #a0ccff;
+    text-decoration: none;
+}
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+    html, body { overflow: auto !important; height: auto !important; }
+    .state-surface {
+        flex-direction: column;
+        height: auto;
+        overflow: visible;
+    }
+    #state-left {
+        min-width: 0;
+        width: 100%;
+        overflow-y: visible;
+        height: auto;
+    }
+    #panel-placeholder { display: none !important; }
+    #evidence-panel {
+        display: none;
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        width: 100% !important;
+        height: 100% !important;
+        z-index: 100;
+        border-left: none;
+    }
+    #evidence-panel.open {
+        display: flex;
+    }
+    .state-surface.panel-open #state-left,
+    .state-surface.issue-open #state-left {
+        flex: none;
+        width: 100%;
+    }
+    .state-surface.panel-open #evidence-panel,
+    .state-surface.issue-open #evidence-panel {
+        flex: none;
+        width: 100% !important;
+    }
+    /* Hide Next Election column */
+    #officials-table th:nth-child(4),
+    #officials-table td:nth-child(4) { display: none; }
+    #officials-table td { padding: 10px 8px; font-size: 0.9em; }
+    #officials-table th { padding: 8px 8px; }
+    .name-cell { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; }
+    #panel-close { min-width: 44px; min-height: 44px; font-size: 1.5em; display: flex; align-items: center; justify-content: center; }
+    /* Filter bar: horizontal scroll */
+    #factoid-filter-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    /* Tooltips: anchor to bottom */
+    #factoid-tooltip, #office-tooltip {
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        top: auto !important;
+        max-width: none !important;
+        width: 100% !important;
+        border-radius: 8px 8px 0 0;
+        z-index: 1100;
+    }
+    /* AMA box */
+    #ama-box { width: 90vw !important; max-width: 360px; }
+    #issue-mode > div:last-child {
+        flex-direction: column;
+    }
+    #issue-bill-list {
+        width: 100% !important;
+        border-right: none !important;
+        border-bottom: 1px solid #2a2d37;
+        max-height: 40vh;
+    }
+    #issue-bill-viewer {
+        width: 100%;
+    }
+    #state-info-strip { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+    #state-left { padding: 8px 10px; }
+    #state-left h1 { font-size: 1em; }
+    .level-group-header td { font-size: 0.72em; padding: 6px 8px; }
+    .photo-avatar, .photo-avatar div { width: 24px !important; height: 24px !important; }
+}
+
+/* ── State Calendar ── */
+#scal-grid .scal-hdr { font-size:0.65em; color:#666; text-align:center; padding:2px 0; text-transform:uppercase; }
+#scal-grid .scal-day { font-size:0.72em; color:#aaa; text-align:center; padding:4px 2px; min-height:32px; position:relative; cursor:default; border-radius:3px; }
+#scal-grid .scal-day.other { color:#444; }
+#scal-grid .scal-day.today { background:#1a2a3a; color:#7eb8ff; font-weight:700; }
+#scal-grid .scal-day.has-events { cursor:pointer; color:#e0e0e0; }
+#scal-grid .scal-day.has-events:hover { background:#1a1d27; }
+#scal-grid .scal-day.selected { background:#1a3a5a; }
+#scal-grid .scal-dots { display:flex; justify-content:center; gap:2px; margin-top:1px; }
+#scal-grid .scal-dot { width:4px; height:4px; border-radius:50%; }
+#scal-grid .dot-m { background:#3498db; }
+#scal-grid .dot-e { background:#e74c3c; }
+#scal-grid .dot-c { background:#27ae60; }
+#scal-grid .dot-i { background:#f39c12; }
+#scal-grid .dot-cand { background:#d4a843; }
+.scal-event { padding:8px 10px; border-left:3px solid #333; margin-bottom:4px; background:#14161e; border-radius:0 4px 4px 0; cursor:pointer; }
+.scal-event:hover { background:#1a1d27; }
+.scal-event .scal-ev-title { font-size:0.82em; color:#e0e0e0; font-weight:600; }
+.scal-event .scal-ev-meta { font-size:0.72em; color:#888; margin-top:2px; }
+.scal-event .scal-ev-county { font-size:0.68em; color:#7eb8ff; }
+.scal-event[data-cat="meeting"] { border-left-color:#3498db; }
+.scal-event[data-cat="election"] { border-left-color:#e74c3c; }
+.scal-event[data-cat="community"] { border-left-color:#27ae60; }
+.scal-event[data-cat="info"] { border-left-color:#f39c12; }
+.scal-event[data-cat="candidate"] { border-left-color:#d4a843; }
+.scal-cand-badge { display:inline-block; background:#d4a843; color:#0f1117; font-size:0.6em; font-weight:700; border-radius:3px; padding:0 4px; margin-left:4px; vertical-align:middle; }
+.scal-day-header { font-size:0.78em; color:#7eb8ff; font-weight:600; margin:10px 0 4px; padding-bottom:3px; border-bottom:1px solid #222; }
+.scal-event.scal-event-active { background:#1a2a3a; border-left-color:#7eb8ff; }
+#scal-list { max-height:300px; overflow-y:auto; }
+.scal-desc { font-size:0.76em; color:#aaa; line-height:1.5; white-space:pre-line; max-height:160px; overflow-y:auto; background:#0d0f15; padding:8px; border-radius:4px; margin-top:4px; }
+.scal-field { font-size:0.78em; color:#ccc; margin-bottom:6px; }
+.scal-field-label { font-size:0.68em; color:#666; text-transform:uppercase; }
+.scal-video-wrap { position:relative; width:100%; padding-top:56.25%; background:#000; border-radius:4px; overflow:hidden; }
+.scal-video-wrap iframe { position:absolute; top:0; left:0; width:100%; height:100%; border:none; }
+.scal-share-btn { display:inline-block; padding:5px 12px; font-size:0.76em; background:#1a2a3a; color:#7eb8ff; border:1px solid #2a3a4a; border-radius:4px; cursor:pointer; margin-bottom:8px; }
+.scal-share-btn:hover { background:#2a3a4a; }
+{% endblock %}
+
+{% block content %}
+<div class="state-surface" id="state-surface">
+    <!-- LEFT: Officials table -->
+    <div id="state-left">
+        <div class="header-row">
+            <div style="display:flex;align-items:baseline;gap:8px;">
+                <h1><a href="{% url 'state_view' state_code %}">{{ state_name }}</a></h1>
+                <select id="county-select-inline" data-state="{{ state_code }}" style="padding:4px 8px;font-size:0.82em;border:1px solid #444;border-radius:4px;background:#2a2a3e;color:#e0e0e0;max-width:160px;">
+                    <option value="">County</option>
+                    {% for c in counties %}
+                    <option value="{{ c }}">{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <button id="hot-bills-btn-inline" type="button" style="padding:4px 10px;font-size:0.78em;font-weight:600;border:1px solid #e74c3c;border-radius:4px;background:transparent;color:#e74c3c;cursor:pointer;white-space:nowrap;">&#128293; Hot Bills</button>
+                <span class="meta">
+                    {{ total }} seat{{ total|pluralize }} &middot;
+                    <span style="color:#4caf7d;">{{ filled }} filled</span> &middot;
+                    <span style="color:#c0392b;">{{ vacant }} vacant</span>
+                </span>
+                <button id="state-cal-btn" type="button" style="padding:4px 10px;font-size:0.78em;font-weight:600;border:1px solid #7eb8ff;border-radius:4px;background:transparent;color:#7eb8ff;cursor:pointer;white-space:nowrap;">&#128197; State Calendar</button>
+            </div>
+        </div>
+
+        <div id="factoid-filter-bar">
+            <span style="font-size:0.75em;color:#555;text-transform:uppercase;letter-spacing:0.05em;margin-right:4px;">Show:</span>
+            <button class="filter-btn selected" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="positive">Good</button>
+            <button class="filter-btn" data-filter="bad">Bad</button>
+            <button class="filter-btn" data-filter="questionable">Questionable</button>
+            <button class="filter-btn" data-filter="neutral">Neutral</button>
+        </div>
+
+        <!-- State Calendar View (toggled) -->
+        <div id="state-calendar" style="display:none;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                <select id="scal-county-filter" style="padding:4px 8px;font-size:0.78em;background:#1a1d27;color:#ccc;border:1px solid #333;border-radius:4px;">
+                    <option value="">All Counties</option>
+                </select>
+                <select id="scal-cat-filter" style="padding:4px 8px;font-size:0.78em;background:#1a1d27;color:#ccc;border:1px solid #333;border-radius:4px;">
+                    <option value="">All Types</option>
+                    <option value="meeting">Meetings</option>
+                    <option value="election">Elections</option>
+                    <option value="community">Community</option>
+                    <option value="info">Info</option>
+                    <option value="candidate">Candidate</option>
+                </select>
+                <input id="scal-search" type="text" placeholder="Search events..." style="padding:4px 8px;font-size:0.78em;background:#1a1d27;color:#ccc;border:1px solid #333;border-radius:4px;width:180px;">
+                <span id="scal-count" style="font-size:0.72em;color:#888;"></span>
+            </div>
+            <div id="scal-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:1px;margin-bottom:10px;"></div>
+            <div id="scal-nav" style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                <button id="scal-prev" style="background:#1a1d27;color:#7eb8ff;border:1px solid #333;border-radius:4px;padding:2px 8px;cursor:pointer;font-size:1em;">&lsaquo;</button>
+                <span id="scal-month-label" style="font-size:0.88em;color:#e0e0e0;font-weight:600;"></span>
+                <button id="scal-next" style="background:#1a1d27;color:#7eb8ff;border:1px solid #333;border-radius:4px;padding:2px 8px;cursor:pointer;font-size:1em;">&rsaquo;</button>
+            </div>
+            <div id="scal-list" style="max-height:240px;overflow-y:auto;"></div>
+        </div>
+
+        <table id="officials-table">
+            <thead>
+                <tr>
+                    <th style="width:36px;"></th>
+                    <th><span id="edit-mode-btn" style="cursor:pointer;color:#555;font-size:1.3em;margin-right:12px;vertical-align:middle;" title="Toggle inline editing">&#9998;</span><span id="collapse-all-btn" style="cursor:pointer;color:#666;font-size:0.9em;margin-right:4px;user-select:none;vertical-align:middle;" title="Collapse/expand all">&#9654;</span>Seat <span id="cand-toggle-btn" style="cursor:pointer;color:#555;font-size:0.78em;font-weight:700;margin-left:8px;border:1px solid #444;border-radius:3px;padding:1px 4px;user-select:none;text-decoration:line-through;" title="Toggle candidate rows">CAND</span></th>
+                    <th><span id="tooltip-toggle-btn" style="cursor:pointer;color:#e74c3c;font-size:0.9em;font-weight:700;margin-right:8px;border:1px solid #e74c3c;border-radius:3px;padding:1px 4px;user-select:none;text-transform:none;letter-spacing:0;text-decoration:line-through;" title="Tooltips OFF — click to enable">TIP</span> Name <span id="media-filter-btn" style="cursor:pointer;color:#444;font-size:1.6em;margin-left:8px;vertical-align:middle;" title="All media types">&#8856;</span> <span id="ama-toggle-btn" style="cursor:pointer;color:#555;font-size:0.78em;font-weight:700;margin-left:8px;border:1px solid #444;border-radius:3px;padding:1px 4px;user-select:none;" title="Toggle AMA — ask officials questions">AMA</span></th>
+                    <th>Next Election</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for group in groups %}
+                <tr class="level-group-header" data-action="toggle-group" data-level="{{ group.level }}">
+                    <td colspan="4" style="color:{{ group.color }};">
+                        <span id="icon-{{ group.level }}">&#9654;</span>
+                        {{ group.label }} ({{ group.total }}: <span style="color:#4caf7d;">{{ group.filled }}</span> filled, <span style="color:#c0392b;">{{ group.vacant }}</span> vacant)
+                    </td>
+                </tr>
+                <!-- Rows loaded on demand via AJAX when group is expanded -->
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div id="state-info-strip">
+            <div class="info-col">
+                <h3>Where {{ state_name }} Ranks Worst</h3>
+                <div id="worst-stats-list">
+                    <div style="color:#555;font-size:0.78em;">Loading&hellip;</div>
+                </div>
+                <h3 style="margin-top:14px;">Biggest Donors</h3>
+                <div id="top-donors-list">
+                    <div style="color:#555;font-size:0.78em;">Loading&hellip;</div>
+                </div>
+            </div>
+            <div class="info-col">
+                <h3>Recently Passed</h3>
+                <div id="passed-viewer"></div>
+                <div id="recently-passed-list">
+                    <div style="color:#555;font-size:0.78em;">Loading&hellip;</div>
+                </div>
+            </div>
+            <div class="info-col" id="video-col" style="display:flex;flex-direction:column;gap:8px;">
+                {% if state_videos %}
+                {% for sv in state_videos %}
+                <div>
+                    <h3 style="{% if not forloop.first %}margin-top:0;{% endif %}">{{ sv.title|default:"Featured"|truncatechars:40 }}</h3>
+                    <div style="overflow:hidden;">{{ sv.embed_html|safe }}</div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <h3>&nbsp;</h3>
+                <div id="info-col-3" style="color:#555;font-size:0.78em;">&nbsp;</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: County map (shown when no official selected) -->
+    <div id="panel-placeholder">
+        <div id="county-map"></div>
+    </div>
+
+    <!-- Right-click contact edit menu -->
+    <div class="contact-ctx-menu" id="contact-ctx-menu"></div>
+    <div class="contact-ctx-edit" id="contact-ctx-edit">
+        <input type="text" id="contact-ctx-input" placeholder="Paste value...">
+        <button class="ctx-save-btn" id="contact-ctx-save-btn">Save</button>
+    </div>
+
+    <!-- RIGHT: Evidence panel (shown when official selected) -->
+    <div id="evidence-panel">
+        <div id="panel-header">
+            <div class="top-row">
+                <div class="name-block">
+                    <div id="panel-photo-container"></div>
+                    <div>
+                        <div id="panel-name"></div>
+                        <div id="panel-office"></div>
+                        <div id="panel-district"></div>
+                    </div>
+                </div>
+                <button id="panel-close">&times;</button>
+            </div>
+            <div class="contact-pills" id="panel-contact"></div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                <button id="tab-evidence-btn" class="panel-tab-btn panel-tab-active" data-tab="evidence" style="padding:2px 8px;font-size:0.72em;background:#2a2a3e;color:#7eb8f7;border:1px solid #7eb8f7;border-radius:3px;cursor:pointer;">Evidence</button>
+                <button id="tab-research-btn" class="panel-tab-btn" data-tab="research" style="padding:2px 8px;font-size:0.72em;background:#2a2a3e;color:#aaa;border:1px solid #444;border-radius:3px;cursor:pointer;">&#128269; Research</button>
+                <button id="tab-bills-btn" class="panel-tab-btn" data-tab="bills" style="display:none;padding:2px 8px;font-size:0.72em;background:#2a2a3e;color:#aaa;border:1px solid #444;border-radius:3px;cursor:pointer;">Bills</button>
+                <button id="tab-rulings-btn" class="panel-tab-btn" data-tab="rulings" style="display:none;padding:2px 8px;font-size:0.72em;background:#2a2a3e;color:#aaa;border:1px solid #444;border-radius:3px;cursor:pointer;">Rulings</button>
+            </div>
+        </div>
+        <div id="evidence-mode">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <span class="section-label" style="margin-bottom:0;">On Record</span>
+                <div id="verdict-view-toggle" style="display:none;margin-left:auto;margin-right:8px;">
+                    <button class="js-verdict-view-btn" data-view="editorial" style="font-size:0.68em;padding:2px 7px;border-radius:3px;cursor:pointer;border:1px solid #7eb8f7;background:#2a2a3e;color:#7eb8f7;font-weight:600;">Editorial</button>
+                    <button class="js-verdict-view-btn" data-view="personal" style="font-size:0.68em;padding:2px 7px;border-radius:3px;cursor:pointer;border:1px solid #444;background:#2a2a3e;color:#aaa;font-weight:600;">My Ratings</button>
+                </div>
+                <label id="crosspost-toggle"><input type="checkbox" id="show-crossposts" checked>Crossposts</label>
+                <label id="socials-toggle" style="margin-left:8px;"><input type="checkbox" id="show-socials">Socials</label>
+            </div>
+            <div id="panel-items">
+                <div class="empty-panel-msg">Loading...</div>
+            </div>
+        </div>
+        <div id="bills-mode" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+            <div style="padding:6px 0;border-bottom:1px solid #2a2d37;flex-shrink:0;">
+                <div id="bills-status" style="font-size:0.72em;color:#555;"></div>
+            </div>
+            <div style="display:flex;flex:1;overflow:hidden;">
+                <div id="bills-list" style="width:42%;overflow-y:auto;border-right:1px solid #2a2d37;padding:8px 0;">
+                    <div style="color:#555;font-size:0.82em;padding:10px 14px;">Loading bills...</div>
+                </div>
+                <div id="bills-viewer" style="flex:1;overflow-y:auto;padding:12px 14px;font-size:1em;color:#ccc;line-height:1.6;">
+                    <div style="color:#444;">Select a bill to view details.</div>
+                </div>
+            </div>
+        </div>
+        <div id="rulings-mode" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+            <div style="display:flex;flex:1;overflow:hidden;">
+                <div style="width:42%;display:flex;flex-direction:column;border-right:1px solid #333;overflow:hidden;">
+                    <div style="padding:8px 10px;border-bottom:1px solid #333;">
+                        <div id="rulings-filters" style="display:flex;gap:4px;flex-wrap:wrap;">
+                            <button class="ruling-filter-btn selected" data-cat="all" style="padding:2px 8px;font-size:0.72em;background:#3a3a2e;color:#d4a843;border:1px solid #d4a843;border-radius:3px;cursor:pointer;">All</button>
+                            <button class="ruling-filter-btn" data-cat="Criminal" style="padding:2px 8px;font-size:0.72em;background:#2a2a3e;color:#aaa;border:1px solid #444;border-radius:3px;cursor:pointer;">Criminal</button>
+                            <button class="ruling-filter-btn" data-cat="Civil" style="padding:2px 8px;font-size:0.72em;background:#2a2a3e;color:#aaa;border:1px solid #444;border-radius:3px;cursor:pointer;">Civil</button>
+                            <button class="ruling-filter-btn" data-cat="Juvenile" style="padding:2px 8px;font-size:0.72em;background:#2a2a3e;color:#aaa;border:1px solid #444;border-radius:3px;cursor:pointer;">Juvenile</button>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+                            <div id="rulings-status" style="font-size:0.72em;color:#555;"></div>
+                            <label style="font-size:0.68em;color:#555;cursor:pointer;white-space:nowrap;"><input type="checkbox" id="rulings-show-affirmed" style="margin-right:3px;">Show affirmed</label>
+                        </div>
+                    </div>
+                    <div id="rulings-list" style="flex:1;overflow-y:auto;padding:8px 0;">
+                        <div style="color:#555;font-size:0.82em;padding:10px 14px;">Loading rulings...</div>
+                    </div>
+                </div>
+                <div id="rulings-viewer" style="flex:1;overflow-y:auto;padding:12px 14px;font-size:0.92em;color:#ccc;line-height:1.6;">
+                    <div style="color:#444;">Select a ruling to view details.</div>
+                </div>
+            </div>
+        </div>
+        <div id="research-mode" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+            <div style="padding:10px 14px;border-bottom:1px solid #333;flex-shrink:0;">
+                <div style="display:flex;gap:8px;align-items:stretch;">
+                    <div style="flex:1;">
+                        <div style="font-size:0.68em;color:#666;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px;">Search</div>
+                        <div style="display:flex;gap:4px;align-items:center;">
+                            <input id="research-query" type="text"
+                                style="flex:1;background:#1e1e2e;color:#e0e0e0;border:1px solid #444;border-radius:3px;padding:5px 8px;font-size:0.82em;">
+                            <button id="research-go-btn" style="padding:4px 8px;font-size:0.75em;background:#2a2a3e;color:#7eb8f7;border:1px solid #7eb8f7;border-radius:3px;cursor:pointer;">Go</button>
+                        </div>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="font-size:0.68em;color:#666;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px;">Drop article link</div>
+                        <div style="display:flex;gap:4px;align-items:center;">
+                            <input id="research-url-input" type="text" placeholder="Paste URL here..."
+                                style="flex:1;background:#1e1e2e;color:#e0e0e0;border:1px solid #444;border-radius:3px;padding:5px 8px;font-size:0.82em;">
+                            <button id="research-load-btn" style="padding:4px 8px;font-size:0.75em;background:#2a2a3e;color:#7eb8f7;border:1px solid #7eb8f7;border-radius:3px;cursor:pointer;">Load</button>
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+                    <div id="research-status" style="font-size:0.72em;color:#555;"></div>
+                    <label style="font-size:0.7em;color:#555;cursor:pointer;white-space:nowrap;"><input type="checkbox" id="research-show-dismissed" style="margin-right:3px;">Show dismissed</label>
+                </div>
+            </div>
+            <div style="display:flex;flex:1;overflow:hidden;">
+                <div id="research-list" style="width:42%;overflow-y:auto;border-right:1px solid #333;padding:8px 0;">
+                    <div style="color:#555;font-size:0.82em;padding:10px 14px;">Run a search to load articles.</div>
+                </div>
+                <div id="research-viewer" style="flex:1;overflow-y:auto;padding:12px 14px;font-size:1em;color:#ccc;line-height:1.6;">
+                    <div style="color:#444;margin-bottom:12px;">Select an article to preview it, or paste article text below.</div>
+                    <div id="manual-paste-section" style="padding:8px 10px;background:#1a1a2e;border:1px solid #333;border-radius:4px;">
+                        <div style="font-size:0.78em;color:#aaa;margin-bottom:6px;">Have the article text? Paste it here:</div>
+                        <textarea id="manual-paste-zone" placeholder="Paste full article text here..." style="width:100%;height:120px;background:#12121e;color:#e0e0e0;border:1px solid #444;border-radius:3px;padding:7px 9px;font-size:0.88em;resize:vertical;box-sizing:border-box;line-height:1.6;"></textarea>
+                        <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+                            <input id="manual-paste-url" type="text" placeholder="Source URL (optional)" style="flex:1;padding:4px 8px;font-size:0.78em;background:#12121e;color:#e0e0e0;border:1px solid #444;border-radius:3px;">
+                            <button id="manual-paste-btn" style="padding:4px 12px;font-size:0.78em;background:#2a2a3e;color:#7eb8f7;border:1px solid #7eb8f7;border-radius:3px;cursor:pointer;">Use this text</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="issue-mode" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+            <div style="padding:10px 14px;border-bottom:1px solid #2a2d37;flex-shrink:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <span id="issue-mode-title" style="font-size:0.95em;font-weight:700;color:#f39c12;"></span>
+                        <span id="issue-bill-count" style="font-size:0.75em;color:#888;margin-left:8px;"></span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <label style="cursor:pointer;color:#888;font-size:0.75em;"><input type="checkbox" id="issue-select-all" style="margin-right:3px;">Select all</label>
+                        <button id="issue-email-reps-btn" style="display:none;padding:3px 10px;font-size:0.78em;font-weight:600;background:#2a2a3e;color:#4caf7d;border:1px solid #4caf7d;border-radius:3px;cursor:pointer;">Email My Reps</button>
+                        <button id="exit-issue-btn" style="background:none;border:none;color:#888;font-size:1.1em;cursor:pointer;padding:0 4px;">&times;</button>
+                    </div>
+                </div>
+                <div id="issue-drill-pills" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"></div>
+            </div>
+            <div style="display:flex;flex:1;overflow:hidden;">
+                <div id="issue-bill-list" style="width:55%;overflow-y:auto;border-right:1px solid #2a2d37;padding:8px 0 80px 0;">
+                    <div style="color:#555;font-size:0.82em;padding:10px 14px;">Loading...</div>
+                </div>
+                <div id="issue-bill-viewer" style="flex:1;overflow-y:auto;padding:12px 14px;font-size:1em;color:#ccc;line-height:1.6;">
+                    <div style="color:#444;">Select a bill to view details.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="inline-wrap" style="display:none;position:fixed;z-index:500;background:#2a2a3e;border:1px solid #7eb8f7;border-radius:4px;padding:5px 8px;box-shadow:0 4px 12px rgba(0,0,0,0.6);align-items:center;gap:8px;">
+    <input id="inline-text" type="text" style="background:#1e1e2e;color:#e0e0e0;border:none;outline:none;font-size:0.88em;padding:3px 6px;min-width:180px;">
+    <select id="inline-party" style="display:none;background:#1e1e2e;color:#e0e0e0;border:none;outline:none;font-size:0.88em;padding:3px 6px;">
+        <option value="republican">Republican</option>
+        <option value="democrat">Democrat</option>
+        <option value="libertarian">Libertarian</option>
+        <option value="independent">Independent</option>
+        <option value="nonpartisan">Nonpartisan</option>
+        <option value="unknown">Unknown</option>
+    </select>
+    <span id="inline-status" style="font-size:0.75em;color:#aaa;white-space:nowrap;"></span>
+</div>
+
+<div id="edit-context-menu" style="display:none;position:fixed;z-index:1300;background:#2a2a3e;border:1px solid #555;border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,0.8);padding:4px 0;min-width:160px;">
+    <div id="ctx-mark-deceased" class="ctx-menu-item" style="padding:6px 14px;font-size:0.82em;color:#e74c3c;cursor:pointer;">Mark as Deceased</div>
+    <div id="ctx-mark-former" class="ctx-menu-item" style="padding:6px 14px;font-size:0.82em;color:#d4a843;cursor:pointer;">Mark as Former</div>
+</div>
+
+<div id="photo-overlay" style="display:none;position:fixed;z-index:600;pointer-events:none;">
+    <img id="photo-overlay-img" style="max-width:160px;max-height:160px;border-radius:6px;border:2px solid #444;box-shadow:0 4px 16px rgba(0,0,0,0.8);">
+</div>
+
+<div id="factoid-tooltip" style="display:none;position:fixed;z-index:1100;max-width:600px;background:#12121e;border:1px solid #444;border-radius:6px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,0.8);cursor:default;">
+    <div id="factoid-label" style="font-size:0.7em;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;"></div>
+    <div id="factoid-text" style="font-size:0.84em;color:#ccc;line-height:1.5;"></div>
+    <div id="tooltip-budget" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #2a2a3e;font-size:0.78em;color:#4caf7d;line-height:1.6;white-space:pre-line;"></div>
+</div>
+<div id="office-tooltip" style="display:none;position:fixed;z-index:1100;max-width:320px;background:#12121e;border:1px solid #444;border-radius:6px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,0.8);pointer-events:none;">
+    <div id="ot-header" style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <div id="ot-photo" style="width:40px;height:40px;border-radius:50%;overflow:hidden;border:1px solid #444;background:#2a2a3e;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#555;font-size:0.8em;"></div>
+        <div>
+            <div id="ot-name" style="font-weight:bold;font-size:0.95em;color:#e0e0e0;"></div>
+            <div id="ot-office" style="font-size:0.75em;color:#888;"></div>
+        </div>
+    </div>
+    <div id="ot-description" style="font-size:0.82em;color:#ccc;line-height:1.5;"></div>
+    <div id="ot-hint" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #2a2a3e;font-size:0.78em;color:#f39c12;line-height:1.6;white-space:pre-line;"></div>
+    <div id="ot-budget" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #2a2a3e;font-size:0.78em;color:#4caf7d;line-height:1.6;white-space:pre-line;"></div>
+</div>
+
+<div id="ama-box" style="display:none;position:fixed;z-index:1200;width:360px;background:#12121e;border:1px solid #4caf7d;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,0.8);">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #333;">
+        <span id="ama-box-title" style="font-size:0.82em;font-weight:600;color:#4caf7d;"></span>
+        <span id="ama-close-btn" style="cursor:pointer;color:#666;font-size:1.1em;line-height:1;">&times;</span>
+    </div>
+    <div id="ama-box-questions" style="padding:8px 12px;max-height:320px;overflow-y:auto;font-size:0.85em;color:#ccc;">
+        <div style="color:#555;">Loading...</div>
+    </div>
+    <div id="ama-custom-wrap" style="display:none;padding:0 12px 8px;">
+        <textarea id="ama-custom-text" placeholder="Type your question..." style="width:100%;height:60px;background:#1e1e2e;color:#e0e0e0;border:1px solid #444;border-radius:3px;padding:6px 8px;font-size:0.88em;resize:vertical;box-sizing:border-box;font-family:inherit;"></textarea>
+    </div>
+    <div id="ama-footer" style="padding:6px 12px 10px;display:flex;align-items:center;gap:8px;">
+        <button id="ama-send-btn" style="display:none;padding:4px 14px;font-size:0.78em;font-weight:600;background:#4caf7d;color:#0f1117;border:none;border-radius:3px;cursor:pointer;">Send Selected</button>
+        <span id="ama-send-status" style="font-size:0.75em;color:#888;"></span>
+    </div>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script id="state-config" type="application/json">
+{
+    "stateCode": "{{ state_code }}",
+    "isStaff": {{ request.user.is_staff|yesno:"true,false" }},
+    "editorLevel": {{ editor_level|default:"0" }},
+    "isAuthenticated": {{ request.user.is_authenticated|yesno:"true,false" }},
+    "verdictView": "{{ verdict_view|default:"editorial" }}",
+    "reps": {{ reps_json|safe }}
+}
+</script>
+<style>
+.county-tooltip {
+    background: #1a1d27;
+    border: 1px solid #4a5a7c;
+    color: #e0e0e0;
+    font-size: 0.82em;
+    padding: 4px 8px;
+    border-radius: 3px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+}
+.county-tooltip::before { border-top-color: #4a5a7c !important; }
+.leaflet-container { background: #0f1117 !important; }
+</style>
+<script src="{% static 'js/state_map.js' %}"></script>
+<script src="{% static 'js/state.js' %}"></script>
+{% endblock %}

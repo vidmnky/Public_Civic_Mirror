@@ -1,0 +1,101 @@
+{% extends "core/base.html" %}
+{% block title %}Sign Up — Civic Mirror{% endblock %}
+
+{% block extra_css %}
+.signup-wrap { max-width: 480px; margin: 40px auto; padding: 30px; background: #1a1d27; border: 1px solid #2a2d37; border-radius: 8px; }
+.signup-wrap h2 { color: #7eb8ff; margin-bottom: 20px; font-size: 1.3rem; }
+.signup-wrap label { display: block; color: #9ca3af; font-size: 0.85rem; margin-bottom: 4px; margin-top: 14px; }
+.signup-wrap input[type="text"],
+.signup-wrap input[type="password"],
+.signup-wrap input[type="email"],
+.signup-wrap input[type="tel"],
+.signup-wrap textarea {
+    width: 100%; padding: 9px 12px; font-size: 0.95rem;
+    background: #2a2a3e; color: #e0e0e0; border: 1px solid #444; border-radius: 4px;
+    box-sizing: border-box; font-family: inherit;
+}
+.signup-wrap textarea { resize: vertical; min-height: 60px; }
+.signup-wrap input:focus, .signup-wrap textarea:focus { outline: none; border-color: #7eb8ff; }
+.signup-wrap button {
+    margin-top: 20px; width: 100%; padding: 10px; font-size: 0.95rem; font-weight: 700;
+    background: #7eb8ff; color: #0f1117; border: none; border-radius: 4px; cursor: pointer;
+}
+.signup-wrap button:hover { background: #5a9bef; }
+.field-error { color: #e74c3c; font-size: 0.8rem; margin-top: 2px; }
+.field-hint { color: #6b7280; font-size: 0.8rem; margin-top: 2px; }
+.field-warning { color: #f59e0b; font-size: 0.8rem; margin-top: 2px; }
+.checkbox-row { margin-top: 18px; display: flex; align-items: flex-start; gap: 8px; }
+.checkbox-row input[type="checkbox"] { margin-top: 3px; accent-color: #7eb8ff; }
+.checkbox-row .cb-label { color: #e0e0e0; font-size: 0.9rem; }
+.checkbox-row .cb-note { color: #6b7280; font-size: 0.8rem; margin-top: 2px; }
+.divider { border-top: 1px solid #2a2d37; margin: 20px 0 6px; }
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+    .signup-wrap { margin: 20px 12px; max-width: none; }
+    .signup-wrap input[type="text"],
+    .signup-wrap input[type="password"],
+    .signup-wrap input[type="email"],
+    .signup-wrap input[type="tel"],
+    .signup-wrap textarea { min-height: 44px; font-size: 1rem; }
+    .signup-wrap button { min-height: 48px; font-size: 1rem; }
+}
+{% endblock %}
+
+{% block content %}
+<div class="signup-wrap">
+    <h2>Create Account</h2>
+    <form method="post">
+        {% csrf_token %}
+
+        <label for="id_username">Username</label>
+        <input type="text" name="username" id="id_username" value="{{ post.username|default:'' }}" autofocus required>
+        {% if errors.username %}<div class="field-error">{{ errors.username }}</div>{% endif %}
+
+        <label for="id_password">Password</label>
+        <input type="password" name="password" id="id_password" required>
+        {% if errors.password %}<div class="field-error">{{ errors.password }}</div>{% endif %}
+
+        <label for="id_password2">Confirm Password</label>
+        <input type="password" name="password2" id="id_password2" required>
+        {% if errors.password2 %}<div class="field-error">{{ errors.password2 }}</div>{% endif %}
+
+        <label for="id_display_name">Display Name</label>
+        <input type="text" name="display_name" id="id_display_name" value="{{ post.display_name|default:'' }}" required>
+        <div class="field-hint">Used in email signatures when contacting reps</div>
+        {% if errors.display_name %}<div class="field-error">{{ errors.display_name }}</div>{% endif %}
+
+        <label for="id_email">Email</label>
+        <input type="email" name="email" id="id_email" value="{{ post.email|default:'' }}" required>
+        <div class="field-warning">Use an email you don't mind getting responses to!</div>
+        {% if errors.email %}<div class="field-error">{{ errors.email }}</div>{% endif %}
+
+        <label for="id_phone">Phone <span style="color:#6b7280;">(optional)</span></label>
+        <input type="tel" name="phone" id="id_phone" value="{{ post.phone|default:'' }}">
+
+        <label for="id_address">Home Address</label>
+        <textarea name="address" id="id_address" required>{{ post.address|default:'' }}</textarea>
+        <div class="field-hint">Used to find your county and state reps automatically</div>
+        {% if errors.address %}<div class="field-error">{{ errors.address }}</div>{% endif %}
+
+        <div class="checkbox-row">
+            <input type="checkbox" name="auto_email_enabled" id="id_auto_email" checked>
+            <div>
+                <label class="cb-label" for="id_auto_email" style="display:inline; margin:0; color:#e0e0e0; font-size:0.9rem;">Auto-email my reps when I feel strongly about a bill</label>
+                <div class="cb-note">You can turn this off anytime from your profile</div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <label for="id_invite_code">Invite Code <span style="color:#6b7280;">(optional)</span></label>
+        <input type="text" name="invite_code" id="id_invite_code" value="{{ post.invite_code|default:'' }}">
+        {% if errors.invite_code %}<div class="field-error">{{ errors.invite_code }}</div>{% endif %}
+
+        <button type="submit">Create Account</button>
+    </form>
+    <p style="text-align:center; margin-top:16px; font-size:0.85rem; color:#9ca3af;">
+        Already have an account? <a href="{% url 'login' %}" style="color:#7eb8ff;">Sign In</a>
+    </p>
+</div>
+{% endblock %}

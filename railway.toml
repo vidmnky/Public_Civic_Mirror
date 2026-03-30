@@ -1,0 +1,9 @@
+[build]
+builder = "nixpacks"
+
+[deploy]
+startCommand = "python manage.py collectstatic --noinput && python manage.py migrate --noinput && python manage.py loaddata core/fixtures/state_rankings.json && gunicorn civic_mirror.wsgi --bind 0.0.0.0:$PORT --timeout 120"
+healthcheckPath = "/"
+healthcheckTimeout = 300
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 3

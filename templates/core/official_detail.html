@@ -1,0 +1,703 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}{{ official.first_name }} {{ official.last_name }} — Civic Mirror{% endblock %}
+{% block meta_description %}{{ official.first_name }} {{ official.last_name }}{% if official.office %}, {{ official.office.name }}{% endif %}{% if official.district %} — {{ official.district.name }}{% endif %}. Voting record, bills, donors, and contact info.{% endblock %}
+{% block og_title %}{{ official.first_name }} {{ official.last_name }} — Civic Mirror{% endblock %}
+{% block og_description %}{{ official.first_name }} {{ official.last_name }}{% if official.office %}, {{ official.office.name }}{% endif %}{% if official.district %} — {{ official.district.name }}{% endif %}. Voting record, bills, donors, and contact info.{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "{{ official.first_name }} {{ official.last_name }}",
+    {% if official.office %}"jobTitle": "{{ official.office.name }}",{% endif %}
+    {% if official.district %}"worksFor": {"@type": "Organization", "name": "{{ official.district.name }}"},{% endif %}
+    {% if official.photo %}"image": "{{ official.photo.url }}",{% endif %}
+    "url": "https://civic-mirror.com/official/{{ official.pk }}/"
+}
+</script>
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://civic-mirror.com/"},
+        {% if state_code %}{"@type": "ListItem", "position": 2, "name": "{{ state_name }}", "item": "https://civic-mirror.com/state/{{ state_code }}/"},{% endif %}
+        {% if county %}{"@type": "ListItem", "position": 3, "name": "{{ county }} County", "item": "https://civic-mirror.com/state/{{ state_code }}/county/{{ county }}/"},{% endif %}
+        {"@type": "ListItem", "position": {% if county %}4{% elif state_code %}3{% else %}2{% endif %}, "name": "{{ official.first_name }} {{ official.last_name }}"}
+    ]
+}
+</script>
+{% endblock %}
+
+{% block extra_css %}
+.breadcrumb {
+    margin-bottom: 20px;
+    font-size: 0.85rem;
+    color: #9ca3af;
+}
+
+.profile {
+    background: #1a1d27;
+    border: 1px solid #2a2d37;
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.profile-top {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.profile-photo {
+    width: 120px;
+    height: 120px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: #2a2d37;
+    flex-shrink: 0;
+}
+
+.profile-photo-placeholder {
+    width: 120px;
+    height: 120px;
+    border-radius: 6px;
+    background: #2a2d37;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: #9ca3af;
+    flex-shrink: 0;
+}
+
+.profile-info h1 {
+    font-size: 1.5rem;
+    color: #e0e0e0;
+    margin-bottom: 4px;
+}
+
+.profile-info .office-title {
+    color: #7eb8ff;
+    font-size: 1rem;
+    margin-bottom: 4px;
+}
+
+.profile-info .district-name {
+    color: #9ca3af;
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+}
+
+.profile-info .term-info {
+    color: #6b7280;
+    font-size: 0.82rem;
+    margin-bottom: 8px;
+}
+
+.contact-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    font-size: 0.85rem;
+}
+
+.contact-row .item {
+    color: #9ca3af;
+}
+
+.contact-row .item a {
+    color: #7eb8ff;
+    text-decoration: none;
+}
+
+.contact-row .item a:hover {
+    text-decoration: underline;
+}
+
+.badge-r { background: #e74c3c; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 600; margin-left: 6px; }
+.badge-d { background: #3498db; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 600; margin-left: 6px; }
+.badge-u { background: #95a5a6; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 600; margin-left: 6px; }
+
+.verdict-bar {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.verdict-pill {
+    padding: 3px 10px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #2a2d37;
+    color: #9ca3af;
+}
+
+.verdict-pill.bad { background: rgba(231,76,60,0.2); color: #e74c3c; }
+.verdict-pill.questionable { background: rgba(243,156,18,0.2); color: #f39c12; }
+.verdict-pill.positive { background: rgba(76,175,125,0.2); color: #4caf7d; }
+.verdict-pill.neutral { background: rgba(126,184,247,0.2); color: #7eb8f7; }
+
+.issues-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #2a2d37;
+}
+
+.issue-pill {
+    padding: 3px 10px;
+    border-radius: 10px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: #2a2d37;
+    color: #aaa;
+}
+
+.bio-section {
+    background: #1a1d27;
+    border: 1px solid #2a2d37;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 24px;
+    color: #bbb;
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.bio-section h3 {
+    font-size: 0.85rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 10px;
+}
+
+.committees-section {
+    background: #1a1d27;
+    border: 1px solid #2a2d37;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 24px;
+}
+
+.committees-section h3 {
+    font-size: 0.85rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 10px;
+}
+
+.committee-item {
+    padding: 6px 0;
+    font-size: 0.88rem;
+    color: #ccc;
+    border-bottom: 1px solid #1e1e2e;
+}
+
+.committee-item:last-child {
+    border-bottom: none;
+}
+
+.committee-role {
+    font-size: 0.72rem;
+    color: #d4a843;
+    font-weight: 600;
+    margin-left: 8px;
+    text-transform: uppercase;
+}
+
+.socials-toggle-wrap {
+    font-size: 0.78rem;
+    color: #666;
+    cursor: pointer;
+    float: right;
+    margin-top: 4px;
+}
+.socials-toggle-wrap input { margin-right: 3px; }
+.social-badge-detail { font-size: 0.65em; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: rgba(136,136,136,0.25); color: #888; margin-left: 4px; }
+
+.evidence-section {
+    margin-bottom: 24px;
+}
+
+.evidence-section h2 {
+    font-size: 1.1rem;
+    color: #e0e0e0;
+    margin-bottom: 14px;
+}
+
+.section-label {
+    font-size: 0.75rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.evidence-card {
+    background: #1a1d27;
+    border: 1px solid #2a2d37;
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border-left: 3px solid #2a2d37;
+}
+
+.evidence-card.verdict-bad { border-left-color: #e74c3c; }
+.evidence-card.verdict-questionable { border-left-color: #f39c12; }
+.evidence-card.verdict-positive { border-left-color: #4caf7d; }
+.evidence-card.verdict-neutral { border-left-color: #7eb8f7; }
+.evidence-card.crosspost { border-left-color: #555; }
+
+.evidence-card .type-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    background: #2a2d37;
+    color: #9ca3af;
+    margin-right: 6px;
+    text-transform: uppercase;
+}
+
+.evidence-card .verdict-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    margin-right: 6px;
+}
+
+.verdict-tag.bad { background: rgba(231,76,60,0.2); color: #e74c3c; }
+.verdict-tag.questionable { background: rgba(243,156,18,0.2); color: #f39c12; }
+.verdict-tag.positive { background: rgba(76,175,125,0.2); color: #4caf7d; }
+.verdict-tag.neutral { background: rgba(126,184,247,0.2); color: #7eb8f7; }
+
+.evidence-card .title {
+    font-weight: 500;
+    color: #e0e0e0;
+    margin-top: 6px;
+    margin-bottom: 4px;
+}
+
+.evidence-card .title a {
+    color: #e0e0e0;
+    text-decoration: none;
+}
+
+.evidence-card .title a:hover {
+    color: #7eb8ff;
+}
+
+.evidence-card .content-preview {
+    color: #9ca3af;
+    font-size: 0.85rem;
+    margin-top: 6px;
+    line-height: 1.5;
+    border-left: 2px solid #333;
+    padding-left: 10px;
+}
+
+.evidence-card .meta {
+    color: #6b7280;
+    font-size: 0.78rem;
+    margin-top: 8px;
+}
+
+.evidence-card .source-link {
+    color: #5a7a9a;
+    font-size: 0.78rem;
+    text-decoration: none;
+}
+
+.evidence-card .source-link:hover {
+    color: #7eb8ff;
+}
+
+.empty-evidence {
+    color: #9ca3af;
+    text-align: center;
+    padding: 40px;
+}
+
+.answers-toggle-wrap {
+    font-size: 0.78rem;
+    color: #666;
+    cursor: pointer;
+    float: right;
+    margin-top: 4px;
+    margin-right: 10px;
+}
+.answers-toggle-wrap input { margin-right: 3px; }
+
+.answer-card {
+    background: #1a1d27;
+    border: 1px solid #2a2d37;
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border-left: 3px solid #4caf7d;
+}
+.answer-card .answer-question {
+    color: #9ca3af;
+    font-size: 0.85rem;
+    font-style: italic;
+    margin-bottom: 8px;
+}
+.answer-card .answer-text {
+    color: #e0e0e0;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    margin-bottom: 8px;
+}
+.answer-card .answer-pending {
+    color: #f39c12;
+    font-size: 0.85rem;
+    font-style: italic;
+}
+.answer-card .source-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    background: rgba(76,175,125,0.15);
+    color: #4caf7d;
+    text-transform: uppercase;
+}
+.answer-card .meta {
+    color: #6b7280;
+    font-size: 0.78rem;
+    margin-top: 6px;
+}
+.answer-card .meta a {
+    color: #5a7a9a;
+    text-decoration: none;
+}
+.answer-card .meta a:hover {
+    color: #7eb8ff;
+}
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+    .breadcrumb { padding: 0 12px; }
+    .profile { padding: 16px; margin: 0 12px 16px; }
+    .profile-top { flex-direction: column; align-items: center; text-align: center; }
+    .profile-photo, .profile-photo-placeholder { width: 100px; height: 100px; }
+    .profile-info h1 { font-size: 1.25rem; }
+    .contact-row { justify-content: center; }
+    .contact-row .item a { min-height: 44px; display: inline-flex; align-items: center; }
+    .verdict-bar { justify-content: center; }
+    .issues-row { justify-content: center; }
+    .bio-section, .committees-section, .evidence-section { margin: 0 12px 16px; }
+    .evidence-card { padding: 12px 14px; }
+}
+@media (max-width: 480px) {
+    .profile-photo, .profile-photo-placeholder { width: 90px; height: 90px; }
+    .profile-info h1 { font-size: 1.1rem; }
+    .profile-info .office-title { font-size: 0.9rem; }
+    .evidence-card .content-preview { font-size: 0.82rem; }
+}
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/official_detail.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'home' %}">All States</a> &rsaquo;
+    {% if state_code %}
+    <a href="{% url 'state_view' state_code %}">{{ state_name }}</a> &rsaquo;
+    {% endif %}
+    {% if county %}
+    <a href="{% url 'county_view' state_code county %}">{{ county }} County</a> &rsaquo;
+    {% endif %}
+    {{ official.first_name }} {{ official.last_name }}
+</div>
+
+<div class="profile">
+    <div class="profile-top">
+        {% if official.photo %}
+            <img src="{{ official.photo.url }}" alt="{{ official.first_name }} {{ official.last_name }}" class="profile-photo">
+        {% else %}
+            <div class="profile-photo-placeholder">{{ official.first_name|first }}{{ official.last_name|first }}</div>
+        {% endif %}
+        <div class="profile-info">
+            <h1>
+                {{ official.first_name }}
+                {% if official.preferred_name %} "{{ official.preferred_name }}"{% endif %}
+                {% if official.middle_name %} {{ official.middle_name }}{% endif %}
+                {{ official.last_name }}
+                {% if official.suffix %} {{ official.suffix }}{% endif %}
+                {% if official.party == 'republican' %}
+                    <span class="badge-r">R</span>
+                {% elif official.party == 'democrat' %}
+                    <span class="badge-d">D</span>
+                {% elif official.party != 'unknown' and official.party %}
+                    <span class="badge-u">{{ official.party|first|upper }}</span>
+                {% endif %}
+            </h1>
+            {% if official.office %}
+                <div class="office-title">{{ official.office.name }}</div>
+            {% endif %}
+            {% if official.district %}
+                <div class="district-name">{{ official.district.name }}</div>
+            {% endif %}
+            {% if official.term_start or official.term_end %}
+                <div class="term-info">
+                    Term: {{ official.term_start|default:"—" }} – {{ official.term_end|default:"—" }}
+                </div>
+            {% endif %}
+            <div class="contact-row">
+                {% if official.office.level == 'federal' %}
+                    <button type="button" id="congress-contact-btn" data-pk="{{ official.pk }}" style="padding:6px 14px;font-size:0.82em;font-weight:700;border:1px solid #4caf7d;border-radius:4px;background:transparent;color:#4caf7d;cursor:pointer;white-space:nowrap;transition:background 0.15s,color 0.15s;" onmouseenter="this.style.background='#4caf7d';this.style.color='#0f1117'" onmouseleave="this.style.background='transparent';this.style.color='#4caf7d'">Contact via Congress</button>
+                {% endif %}
+                {% if official.phone %}
+                    <span class="item">Phone: <a href="tel:{{ official.phone }}">{{ official.phone }}</a></span>
+                {% endif %}
+                {% if official.email %}
+                    <span class="item">Email: <a href="mailto:{{ official.email }}">{{ official.email }}</a></span>
+                {% endif %}
+                {% if official.website %}
+                    <span class="item"><a href="{{ official.website }}" target="_blank">Website</a></span>
+                {% endif %}
+                {% if official.facebook %}
+                    <span class="item"><a href="{{ official.facebook }}" target="_blank">Facebook</a></span>
+                {% endif %}
+                {% if official.twitter %}
+                    <span class="item"><a href="{{ official.twitter }}" target="_blank">X / Twitter</a></span>
+                {% endif %}
+                {% if official.instagram %}
+                    <span class="item"><a href="{{ official.instagram }}" target="_blank">Instagram</a></span>
+                {% endif %}
+                {% if official.youtube %}
+                    <span class="item"><a href="{{ official.youtube }}" target="_blank">YouTube</a></span>
+                {% endif %}
+            </div>
+
+            {% if verdict_counts.ev_total %}
+            <div class="verdict-bar">
+                {% if verdict_counts.bad_count %}<span class="verdict-pill bad">{{ verdict_counts.bad_count }} Bad</span>{% endif %}
+                {% if verdict_counts.q_count %}<span class="verdict-pill questionable">{{ verdict_counts.q_count }} Questionable</span>{% endif %}
+                {% if verdict_counts.good_count %}<span class="verdict-pill positive">{{ verdict_counts.good_count }} Good</span>{% endif %}
+                {% if verdict_counts.neutral_count %}<span class="verdict-pill neutral">{{ verdict_counts.neutral_count }} Neutral</span>{% endif %}
+                <span class="verdict-pill">{{ verdict_counts.ev_total }} Total</span>
+            </div>
+            {% endif %}
+
+            {% if issues %}
+            <div class="issues-row">
+                {% for issue in issues %}
+                    <span class="issue-pill">{{ issue.name }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if official.biography %}
+<div class="bio-section">
+    <h3>Biography</h3>
+    {{ official.biography|linebreaksbr }}
+</div>
+{% endif %}
+
+{% if memberships %}
+<div class="committees-section">
+    <h3>Committee Memberships</h3>
+    {% for m in memberships %}
+        <div class="committee-item">
+            {{ m.committee.name }}
+            {% if m.committee.chamber %}<span style="color:#555;font-size:0.78em;margin-left:4px;">({{ m.committee.chamber }})</span>{% endif %}
+            {% if m.role == 'chair' %}<span class="committee-role">Chair</span>
+            {% elif m.role == 'vice_chair' %}<span class="committee-role">Vice Chair</span>
+            {% elif m.role == 'ranking_member' %}<span class="committee-role">Ranking Member</span>
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="evidence-section">
+    <h2>On Record ({{ record_count }})
+    {% if socials %}
+        <label class="socials-toggle-wrap"><input type="checkbox" id="detail-show-socials"> Show Socials ({{ socials|length }})</label>
+    {% endif %}
+    {% if official_answers_count %}
+        <label class="answers-toggle-wrap"><input type="checkbox" id="detail-show-answers"> Official Answers ({{ official_answers_count }})</label>
+    {% endif %}
+    </h2>
+
+    {% if pinned %}
+    <div class="section-label">Pinned</div>
+    {% for item in pinned %}
+    <div class="evidence-card verdict-{{ item.verdict }}">
+        <span class="type-badge">{{ item.get_media_type_display }}</span>
+        {% if item.verdict != 'unrated' %}
+            <span class="verdict-tag {{ item.verdict }}">{{ item.get_verdict_display }}</span>
+        {% endif %}
+        <div class="title">
+            {% if item.external_url %}
+                <a href="{{ item.external_url }}" target="_blank">{{ item.title }}</a>
+            {% elif item.source_url %}
+                <a href="{{ item.source_url }}" target="_blank">{{ item.title }}</a>
+            {% else %}
+                {{ item.title }}
+            {% endif %}
+        </div>
+        {% if item.embed_html %}
+            <div style="margin-top:8px;">{{ item.embed_html|safe }}</div>
+        {% endif %}
+        {% if item.content_text %}
+            <div class="content-preview">{{ item.content_text|truncatewords:80 }}</div>
+        {% endif %}
+        <div class="meta">
+            {{ item.created_at|date:"M d, Y" }}
+            {% if item.source_url %}
+                &middot; <a href="{{ item.source_url }}" target="_blank" class="source-link">source</a>
+            {% endif %}
+            &middot; <a href="{% url 'evidence_detail' item.pk %}" class="source-link">details / share</a>
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if unpinned %}
+    {% if pinned %}<div class="section-label" style="margin-top:16px;">All Records</div>{% endif %}
+    {% for item in unpinned %}
+    <div class="evidence-card verdict-{{ item.verdict }}">
+        <span class="type-badge">{{ item.get_media_type_display }}</span>
+        {% if item.verdict != 'unrated' %}
+            <span class="verdict-tag {{ item.verdict }}">{{ item.get_verdict_display }}</span>
+        {% endif %}
+        <div class="title">
+            {% if item.external_url %}
+                <a href="{{ item.external_url }}" target="_blank">{{ item.title }}</a>
+            {% elif item.source_url %}
+                <a href="{{ item.source_url }}" target="_blank">{{ item.title }}</a>
+            {% else %}
+                {{ item.title }}
+            {% endif %}
+        </div>
+        {% if item.embed_html %}
+            <div style="margin-top:8px;">{{ item.embed_html|safe }}</div>
+        {% endif %}
+        {% if item.content_text %}
+            <div class="content-preview">{{ item.content_text|truncatewords:60 }}</div>
+        {% endif %}
+        <div class="meta">
+            {{ item.created_at|date:"M d, Y" }}
+            {% if item.source_url %}
+                &middot; <a href="{{ item.source_url }}" target="_blank" class="source-link">source</a>
+            {% endif %}
+            &middot; <a href="{% url 'evidence_detail' item.pk %}" class="source-link">details / share</a>
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if not pinned and not unpinned %}
+        <div class="empty-evidence">No approved records yet for this official.</div>
+    {% endif %}
+</div>
+
+{% if official_answers_count %}
+<div class="evidence-section" id="answers-section" style="display:none;">
+    <h2>Official Answers ({{ official_answers_count }})</h2>
+    {% for ans in official_answers %}
+    <div class="answer-card">
+        <div class="answer-question">Q: {{ ans.question.text }}</div>
+        {% if ans.response_text %}
+            <div class="answer-text">{{ ans.response_text }}</div>
+        {% else %}
+            <div class="answer-pending">Pending answer...</div>
+        {% endif %}
+        <span class="source-badge">{{ ans.get_source_display }}</span>
+        <div class="meta">
+            {% if ans.response_date %}{{ ans.response_date|date:"M d, Y" }}{% endif %}
+            {% if ans.source_url %}
+                {% if ans.response_date %}&middot;{% endif %}
+                <a href="{{ ans.source_url }}" target="_blank">source</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if socials %}
+<div class="evidence-section" id="socials-section" style="display:none;">
+    <h2>Screenshots from Socials ({{ socials|length }})</h2>
+    {% for item in socials %}
+    <div class="evidence-card verdict-{{ item.verdict }}" style="opacity:0.85;">
+        <span class="type-badge">{{ item.get_media_type_display }}</span>
+        <span class="social-badge-detail">Socials</span>
+        {% if item.verdict != 'unrated' %}
+            <span class="verdict-tag {{ item.verdict }}">{{ item.get_verdict_display }}</span>
+        {% endif %}
+        <div class="title">
+            {% if item.file %}
+                <a href="{{ item.file.url }}" target="_blank">{{ item.title }}</a>
+            {% elif item.external_url %}
+                <a href="{{ item.external_url }}" target="_blank">{{ item.title }}</a>
+            {% else %}
+                {{ item.title }}
+            {% endif %}
+        </div>
+        {% if item.content_text %}
+            <div class="content-preview">{{ item.content_text|truncatewords:40 }}</div>
+        {% endif %}
+        {% if item.file %}
+            <div style="margin-top:8px;">
+                <img src="{{ item.file.url }}" style="max-width:100%;max-height:300px;border-radius:4px;border:1px solid #333;">
+            </div>
+        {% endif %}
+        <div class="meta">{{ item.created_at|date:"M d, Y" }}</div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if crossposts %}
+<div class="evidence-section">
+    <h2>Crossposts ({{ crossposts|length }})</h2>
+    {% for item in crossposts %}
+    <div class="evidence-card crosspost">
+        <span class="type-badge">{{ item.get_media_type_display }}</span>
+        <span class="type-badge" style="background:rgba(85,85,85,0.3);color:#888;">crosspost</span>
+        {% if item.verdict != 'unrated' %}
+            <span class="verdict-tag {{ item.verdict }}">{{ item.get_verdict_display }}</span>
+        {% endif %}
+        <div class="title">
+            {% if item.external_url %}
+                <a href="{{ item.external_url }}" target="_blank">{{ item.title }}</a>
+            {% elif item.source_url %}
+                <a href="{{ item.source_url }}" target="_blank">{{ item.title }}</a>
+            {% else %}
+                {{ item.title }}
+            {% endif %}
+        </div>
+        {% if item.content_text %}
+            <div class="content-preview">{{ item.content_text|truncatewords:40 }}</div>
+        {% endif %}
+        <div class="meta">
+            {{ item.created_at|date:"M d, Y" }}
+            &middot; <a href="{% url 'evidence_detail' item.pk %}" class="source-link">details / share</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

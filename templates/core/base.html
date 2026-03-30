@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{% block meta_description %}Every elected official in America. Find your ballot, see their record, ask them questions.{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}Civic Mirror{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Every elected official in America. Find your ballot, see their record, ask them questions.{% endblock %}">
+    <meta property="og:url" content="https://civic-mirror.com{{ request.path }}">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:site_name" content="Civic Mirror">
+    <meta name="twitter:card" content="summary">
+    <link rel="canonical" href="https://civic-mirror.com{{ request.path }}">
+    <meta name="keywords" content="civic technology, local government, transparency, elected officials, public data, civic engagement, accountability, open government, hyperlocal government, institutional memory, civic infrastructure, legislation tracking, school boards, township government, county government, Indiana, civic participation, democracy, non-partisan, government accountability">
+    <meta property="article:tag" content="CivicTech">
+    <meta property="article:tag" content="LocalGovernment">
+    <meta property="article:tag" content="Transparency">
+    <meta property="article:tag" content="CivicEngagement">
+    <meta property="article:tag" content="OpenGovernment">
+    <meta property="article:tag" content="ElectedOfficials">
+    <meta property="article:tag" content="PublicData">
+    <meta property="article:tag" content="Accountability">
+    <meta property="article:tag" content="HyperlocalGovernment">
+    <meta property="article:tag" content="CivicInfrastructure">
+    <meta property="article:tag" content="NonPartisan">
+    <meta property="article:tag" content="GovTech">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Civic Mirror",
+        "alternateName": "Civic Mirror — every elected office in America",
+        "url": "https://civic-mirror.com",
+        "description": "Every elected official in America. Find your ballot, see their record, ask them questions. 340,000+ officials across all 50 states — from governor to school board.",
+        "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://civic-mirror.com/?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+        }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "What is Civic Mirror?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Civic Mirror is a civic technology platform designed to make government easier to understand, research and engage with. It brings together information about elected offices, public spending, legislation, judicial decisions and civic events into a single, searchable interface. The goal is to reduce fragmentation and help people see how public institutions function in practice, not just in theory."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What problem is Civic Mirror trying to solve?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Most public information already exists, but it is scattered across dozens of websites, written in technical language, and difficult to connect across roles, agencies and decision-making processes. Civic Mirror focuses on aggregation, context and clarity — helping users understand who is responsible for what, how decisions are made, and how those decisions connect over time."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Is Civic Mirror affiliated with a political party or campaign?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "No. Civic Mirror is designed as a non-partisan platform. It does not endorse candidates, promote political parties, or tell users what positions to take. The platform is structured to present primary information and sourced material, allowing users to draw their own conclusions."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How does Civic Mirror maintain neutrality?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Neutrality is addressed structurally rather than rhetorically. The platform surfaces original sources wherever possible, clearly labels summarised content, and allows users to view information through different lenses — including progressive, conservative or just the facts. The intent is transparency about framing, not hidden editorial judgement."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What kind of information does the platform include?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Depending on availability, Civic Mirror can include: lists of elected offices at state, county and local level; role descriptions explaining what each office is responsible for; budget and spending information tied to specific offices; legislative bills with plain-language summaries; judicial rulings categorised by case type; public calendars, meetings and livestream links; and evidence panels linking officials to sourced articles, rulings or statements. All content is designed to be navigable without requiring specialist political knowledge."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How does Civic Mirror use AI?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "AI is used primarily to process large volumes of public information and convert complex material — such as legislation or court rulings — into readable summaries. The underlying source material remains available, and summaries are intended as entry points, not replacements for original documents."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How can users engage with elected officials through Civic Mirror?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Where verified contact information exists, Civic Mirror allows users to send structured, one-click emails to elected officials about legislation, votes or public actions. The platform also supports pre-written question prompts to help users engage constructively, especially those new to civic participation."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Does Civic Mirror collect or sell user data?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Civic Mirror is designed to minimise data collection. User profiles exist to support engagement features, but the platform is not built around targeted advertising or data monetisation. Long-term sustainability is being approached cautiously, with an emphasis on trust and public value."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What makes Civic Mirror different from existing civic or transparency tools?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Many existing tools focus on a single dimension — voting records, legislation, budgets or elections. Civic Mirror's differentiator is connection: linking roles, decisions, money, events and outcomes so users can see how individual actions fit into a broader system. The emphasis is on continuity rather than snapshots."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Who is Civic Mirror for?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Civic Mirror is for anyone who wants a clearer, more connected understanding of how government works — whether they are voting, researching an issue, attending meetings, or simply trying to stay informed about the institutions that affect their daily lives. It is designed to be usable by people with no prior expertise, while still supporting deeper exploration for advanced users."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What is the long-term vision for Civic Mirror?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "The long-term goal is to create durable civic infrastructure — what Pecenica describes as connective tissue between the public and their representatives. Rather than focusing on individual election cycles or controversies, Civic Mirror aims to support ongoing engagement, accountability and institutional memory over time."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What's next for the platform?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Planned enhancements include candidate profiles alongside existing officeholders, improved issue-based filtering (e.g. environment, education, infrastructure), deeper legislative tracking across committees and voting stages, and expanded coverage beyond Indiana. Development is iterative, with user feedback shaping priorities."
+                }
+            }
+        ]
+    }
+    </script>
+    {% block structured_data %}{% endblock %}
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Civic Mirror",
+        "url": "https://civic-mirror.com",
+        "description": "Civic Mirror is a non-partisan civic technology platform that makes government easier to understand by mapping elected offices and connecting them to decisions, source material and public activity in one searchable place. Built to support clarity, accountability and long-term civic engagement.",
+        "founder": {
+            "@type": "Person",
+            "name": "Nick Pecenica"
+        },
+        "contactPoint": {
+            "@type": "ContactPoint",
+            "email": "nickpecenica@gmail.com",
+            "contactType": "media"
+        }
+    }
+    </script>
+    <title>{% block title %}Civic Mirror{% endblock %}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f1117;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        nav {
+            background: #1a1d27;
+            border-bottom: 1px solid #2a2d37;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 56px;
+        }
+
+        nav .logo {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #7eb8ff;
+            text-decoration: none;
+        }
+
+        nav .logo:hover { text-decoration: none; }
+
+        nav .logo span {
+            color: #9ca3af;
+            font-weight: 400;
+            font-size: 0.85rem;
+            margin-left: 8px;
+        }
+
+        .nav-search {
+            flex: 1;
+            max-width: 420px;
+            margin: 0 16px;
+        }
+        .nav-search input {
+            width: 100%;
+            padding: 7px 12px;
+            font-size: 0.9em;
+            border: 1px solid #444;
+            border-radius: 4px;
+            background: #2a2a3e;
+            color: #e0e0e0;
+            outline: none;
+        }
+        .nav-search input:focus {
+            border-color: #7eb8ff;
+        }
+        .nav-search input::placeholder { color: #666; }
+
+        nav .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 0.82rem;
+            color: #9ca3af;
+            flex-shrink: 0;
+        }
+
+        nav .nav-right strong { color: #e0e0e0; }
+        nav .nav-right a { color: #7eb8ff; text-decoration: none; font-size: 0.82rem; }
+
+        a { color: #7eb8ff; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        select option { background: #2a2a3e; color: #e0e0e0; }
+
+        .county-bar { background: #16213e; padding: 10px 24px; border-bottom: 1px solid #333; display: flex; align-items: center; gap: 12px; position: relative; }
+        .county-bar select { padding: 6px 10px; font-size: 0.9em; border: 1px solid #444; border-radius: 4px; background: #2a2a3e; color: #e0e0e0; min-width: 160px; max-width: 200px; }
+        .county-bar label { color: #aaa; font-size: 0.9em; }
+
+        #search-dropdown { display: none; position: absolute; left: 50%; transform: translateX(-50%); top: 56px; width: 600px; max-width: calc(100% - 24px); background: #1e1e2e; border: 1px solid #444; border-top: none; border-radius: 0 0 6px 6px; max-height: 360px; overflow-y: auto; z-index: 900; }
+        #search-dropdown .search-item { display: block; padding: 8px 14px; color: #e0e0e0; text-decoration: none; font-size: 0.88em; border-bottom: 1px solid #2a2a3e; cursor: pointer; }
+        #search-dropdown .search-item:hover { background: #2c4a7c; }
+
+        .lens-toggle {
+            cursor: pointer;
+            padding: 4px 10px;
+            border: 1px solid #555;
+            border-radius: 3px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #7eb8ff;
+            background: none;
+            transition: all 0.15s;
+        }
+        .lens-toggle:hover { border-color: #7eb8ff; background: rgba(126,184,255,0.08); }
+
+        /* ── Mobile Responsive ── */
+        @media (max-width: 768px) {
+            nav {
+                flex-wrap: wrap;
+                height: auto;
+                padding: 8px 12px;
+                gap: 8px;
+            }
+            nav .logo span { display: none; }
+            nav .nav-right {
+                gap: 10px;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+            nav .nav-right a,
+            nav .nav-right span,
+            .lens-toggle {
+                min-height: 44px;
+                display: inline-flex;
+                align-items: center;
+            }
+            .county-bar {
+                flex-wrap: wrap;
+                padding: 8px 12px;
+                gap: 8px;
+            }
+            .county-bar select {
+                min-width: 120px;
+                max-width: none;
+                flex: 1;
+            }
+            .nav-search {
+                max-width: none;
+                margin: 0;
+                flex-basis: 100%;
+                order: 10;
+            }
+            #ballot-address-bar {
+                flex-wrap: wrap !important;
+                padding: 8px 12px !important;
+                gap: 8px !important;
+            }
+            #ballot-address-input {
+                max-width: none !important;
+                flex-basis: 100% !important;
+                order: 10;
+            }
+            #search-dropdown {
+                left: 12px !important;
+                right: 12px !important;
+            }
+            footer { padding: 16px 12px !important; }
+        }
+        @media (max-width: 480px) {
+            nav .logo { font-size: 1rem; }
+            nav .nav-right { font-size: 0.78rem; gap: 8px; }
+            .county-bar label { font-size: 0.8em; }
+        }
+
+        {% block extra_css %}{% endblock %}
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body data-state="{{ state_code|default:'' }}" data-staff="{% if request.user.is_staff %}true{% else %}false{% endif %}">
+    <nav>
+        <a href="/" class="logo">Civic Mirror <span>every elected office in America</span></a>
+        <div class="nav-search">
+            <input type="text" id="global-search" autocomplete="off" placeholder="Search officials, bills, issues...">
+        </div>
+        <div class="nav-right">
+            <span id="ballot-nav-trigger" style="color:#4caf7d; font-weight:600; font-size:0.85rem; cursor:pointer;">Find My Ballot</span>
+            <a href="https://www.zeffy.com/en-US/donation-form/civic-mirror" target="_blank" rel="noopener" style="color:#f0c040; font-weight:600; font-size:0.85rem;">Support this project!</a>
+            <span id="lens-toggle" class="lens-toggle">Just the Facts</span>
+            <a href="https://bill-tinder.vercel.app" style="color:#6c8cff; font-weight:600; font-size:0.85rem;">LegisSwipe</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'user_profile' %}" style="color:#9ca3af;font-size:0.85rem;">{{ user.username }}</a>
+            {% else %}
+                <a href="{% url 'login' %}" style="font-size:0.82rem;">Sign In</a>
+            {% endif %}
+            {% block nav_right %}{% endblock %}
+        </div>
+    </nav>
+    <div id="search-dropdown"></div>
+
+    <div id="ballot-address-bar" style="display:none;background:#16213e;padding:8px 24px;border-bottom:1px solid #333;align-items:center;gap:10px;">
+        <label style="color:#4caf7d;font-size:0.85em;font-weight:600;white-space:nowrap;">Your Address:</label>
+        <input type="text" id="ballot-address-input" placeholder="e.g. 200 N Main St, Spencer, IN" style="flex:1;padding:7px 12px;font-size:0.9em;border:1px solid #444;border-radius:4px;background:#2a2a3e;color:#e0e0e0;max-width:500px;">
+        <button id="ballot-go-btn" style="padding:6px 16px;font-size:0.85em;background:#4caf7d;color:#0f1117;font-weight:700;border:none;border-radius:4px;cursor:pointer;">Go</button>
+        <span id="ballot-address-status" style="font-size:0.78em;color:#888;"></span>
+        <button id="ballot-close-btn" style="background:none;border:none;color:#666;font-size:1.1em;cursor:pointer;padding:2px 6px;">✕</button>
+    </div>
+
+    {% if state_code %}
+    <div class="county-bar">
+        <label for="county-select">County:</label>
+        <select id="county-select" data-state="{{ state_code }}">
+            <option value="">-- Select --</option>
+            {% for c in counties %}
+            <option value="{{ c }}" {% if c == selected_county %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+        <button id="hot-bills-btn" type="button" style="padding:6px 12px;font-size:0.82em;font-weight:600;border:1px solid #e74c3c;border-radius:4px;background:transparent;color:#e74c3c;cursor:pointer;white-space:nowrap;">&#128293; Hot Bills</button>
+        <div id="leverage-county-bubbles" style="flex:1;display:flex;justify-content:center;gap:8px;"></div>
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+    {% load static %}
+    <script src="{% static 'js/base.js' %}"></script>
+
+    {% block extra_js %}{% endblock %}
+
+    <footer style="border-top:1px solid #2a2d37;padding:16px 24px;text-align:center;font-size:0.78rem;color:#555;margin-top:40px;">
+        Civic Mirror — every elected official in America
+        {% block footer_links %}{% endblock %}
+    </footer>
+</body>
+</html>

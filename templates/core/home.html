@@ -1,0 +1,390 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Civic Mirror — Every Elected Office in America{% endblock %}
+
+{% block meta_description %}Civic Mirror is a non-partisan civic technology platform covering every elected official in America — from Congress to your local school board. Find your ballot, see their voting record, track bills, and hold them accountable.{% endblock %}
+{% block og_title %}Civic Mirror — Every Elected Office in America{% endblock %}
+{% block og_description %}Non-partisan civic technology platform covering every elected official in America. Find your ballot, see their record, track bills, and hold them accountable.{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    "headline": "Civic Mirror Launches New Platform to Make Local Government Transparent, Searchable and Accessible",
+    "datePublished": "2026-03-25",
+    "dateModified": "2026-03-25",
+    "author": {"@type": "Person", "name": "Nick Pecenica", "email": "nickpecenica@gmail.com"},
+    "publisher": {"@type": "Organization", "name": "Civic Mirror", "url": "https://civic-mirror.com"},
+    "description": "Civic Mirror is a civic technology platform designed to make government easier to understand, research and engage with. The platform brings together information on elected offices, public decisions, legislation, judicial activity and civic events into a single, searchable interface.",
+    "mainEntityOfPage": "https://civic-mirror.com",
+    "video": {"@type": "VideoObject", "url": "https://www.youtube.com/watch?v=4GU5yoqlnNc", "name": "Civic Mirror Platform Overview"}
+}
+</script>
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+        {"@type": "Question", "name": "What is Civic Mirror?", "acceptedAnswer": {"@type": "Answer", "text": "Civic Mirror is a civic technology platform designed to make government easier to understand, research and engage with. It brings together information about elected offices, public spending, legislation, judicial decisions and civic events into a single, searchable interface."}},
+        {"@type": "Question", "name": "Is Civic Mirror affiliated with a political party?", "acceptedAnswer": {"@type": "Answer", "text": "No. Civic Mirror is non-partisan. It does not endorse candidates, promote political parties, or tell users what positions to take. The platform presents primary information and sourced material, allowing users to draw their own conclusions."}},
+        {"@type": "Question", "name": "What kind of information does the platform include?", "acceptedAnswer": {"@type": "Answer", "text": "Civic Mirror includes elected offices at federal, state, county and local levels; legislative bills with plain-language summaries; judicial rulings; public calendars and meeting links; evidence panels linking officials to sourced articles, rulings or statements; and contact information for direct engagement."}},
+        {"@type": "Question", "name": "Who is Civic Mirror for?", "acceptedAnswer": {"@type": "Answer", "text": "Civic Mirror is for anyone who wants a clearer understanding of how government works — whether voting, researching an issue, attending meetings, or staying informed about the institutions that affect their daily lives."}}
+    ]
+}
+</script>
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/leverage.css' %}">
+{% endblock %}
+
+{% block extra_css %}
+.featured-video-sidebar {
+    position: fixed;
+    top: 68px;
+    left: 12px;
+    width: 280px;
+    z-index: 50;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+}
+.featured-video-sidebar iframe {
+    display: block;
+    width: 280px;
+    height: 158px;
+}
+@media (max-width: 1500px) {
+    .featured-video-sidebar { width: 220px; }
+    .featured-video-sidebar iframe { width: 220px; height: 124px; }
+}
+@media (max-width: 1100px) {
+    .featured-video-sidebar { width: 200px; }
+    .featured-video-sidebar iframe { width: 200px; height: 113px; }
+}
+@media (max-width: 900px) {
+    .featured-video-sidebar {
+        position: static;
+        width: 280px;
+        margin: 12px auto 0;
+    }
+    .featured-video-sidebar iframe { width: 280px; height: 158px; }
+}
+.home-stats {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 10px;
+    font-size: 0.82rem;
+    color: #9ca3af;
+}
+.home-stats strong { color: #e0e0e0; }
+@media (max-width: 480px) {
+    .featured-video-sidebar { width: 100%; }
+    .featured-video-sidebar iframe { width: 100%; height: auto; aspect-ratio: 16/9; }
+}
+
+.home-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.hero {
+    text-align: center;
+    padding: 30px 0 24px;
+}
+
+.hero h1 {
+    font-size: 1.8rem;
+    color: #e0e0e0;
+    margin-bottom: 6px;
+}
+
+.hero p {
+    color: #9ca3af;
+    font-size: 1rem;
+    max-width: 560px;
+    margin: 0 auto;
+}
+
+/* Hot Bills section */
+.hot-bills-section {
+    margin-bottom: 24px;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.hot-bills-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.hot-bills-header h2 {
+    font-size: 1.1rem;
+    color: #e74c3c;
+    font-weight: 700;
+}
+
+.hot-bills-header .fire {
+    font-size: 1.1rem;
+}
+
+.hot-bills-scroll {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+}
+
+.hot-bills-scroll::-webkit-scrollbar { height: 4px; }
+.hot-bills-scroll::-webkit-scrollbar-track { background: #1a1d27; }
+.hot-bills-scroll::-webkit-scrollbar-thumb { background: #444; border-radius: 2px; }
+
+.hot-bill-card {
+    flex: 0 0 320px;
+    background: #1a1d27;
+    border: 1px solid #2a2d37;
+    border-left: 3px solid #e74c3c;
+    border-radius: 6px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.1s;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    /* scroll-snap removed — it fights auto-scroll */
+}
+
+.hot-bill-card:hover {
+    border-color: #e74c3c;
+    transform: translateY(-2px);
+    text-decoration: none;
+}
+
+.hot-bill-card .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.hot-bill-card .state-badge {
+    background: #2a2d37;
+    color: #7eb8ff;
+    font-size: 0.72em;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 3px;
+}
+
+.hot-bill-card .score-badge {
+    color: #e74c3c;
+    font-size: 0.7em;
+    font-weight: 600;
+}
+
+.hot-bill-card .bill-title {
+    font-size: 0.88em;
+    color: #e0e0e0;
+    font-weight: 600;
+    line-height: 1.3;
+    margin-bottom: 6px;
+}
+
+.hot-bill-card .bill-summary {
+    font-size: 0.78em;
+    color: #9ca3af;
+    line-height: 1.4;
+    margin-bottom: 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.hot-bill-card .sponsor-line {
+    font-size: 0.78em;
+    color: #9ca3af;
+}
+
+.hot-bill-card .sponsor-line .party { font-weight: 600; }
+.hot-bill-card .sponsor-line .party-r { color: #f87171; }
+.hot-bill-card .sponsor-line .party-d { color: #60a5fa; }
+
+.hot-bill-card .stage-pill {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 1px 8px;
+    font-size: 0.68em;
+    font-weight: 600;
+    background: #2a2d37;
+    color: #888;
+    border-radius: 10px;
+    text-transform: uppercase;
+}
+
+.state-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 10px;
+}
+
+.state-tile {
+    background: #1a1d27;
+    border: 1px solid #2a2d37;
+    border-radius: 6px;
+    padding: 14px;
+    transition: border-color 0.2s, transform 0.1s;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+
+.state-tile:hover {
+    border-color: #7eb8ff;
+    transform: translateY(-2px);
+    text-decoration: none;
+}
+
+.state-tile .code {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #7eb8ff;
+}
+
+.state-tile .name {
+    font-size: 0.82rem;
+    color: #e0e0e0;
+    margin-top: 2px;
+}
+
+.state-tile .counts {
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: #9ca3af;
+}
+
+.state-tile .counts strong { color: #e0e0e0; }
+
+.state-tile.has-officials { border-left: 3px solid #4ade80; }
+.state-tile.has-both { border-left: 3px solid #7eb8ff; }
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+    .home-wrap { padding: 12px; }
+    .hero { padding: 20px 0 16px; }
+    .hero h1 { font-size: 1.4rem; }
+    .hero p { font-size: 0.9rem; }
+    .hot-bill-card { flex: 0 0 260px; }
+    .state-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .state-tile { padding: 10px; }
+    .state-tile .code { font-size: 1.1rem; }
+}
+@media (max-width: 480px) {
+    .hero h1 { font-size: 1.2rem; }
+    .hero p { font-size: 0.85rem; }
+    .hot-bill-card { flex: 0 0 85vw; }
+    .state-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+    .state-tile .code { font-size: 1rem; }
+    .state-tile .name { font-size: 0.78rem; }
+    .state-tile .counts { font-size: 0.7rem; }
+}
+
+/* ── Leverage Bubbles ── */
+.leverage-bubble {
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 20px;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.3s, box-shadow 0.3s;
+    animation: bubble-float 4s ease-in-out infinite;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    line-height: 1.15;
+}
+.leverage-bubble:hover {
+    transform: scale(1.12);
+    box-shadow: 0 6px 30px rgba(0,0,0,0.6);
+}
+.leverage-bubble .bubble-count {
+    font-size: 0.6rem;
+    opacity: 0.7;
+    font-weight: 400;
+}
+@keyframes bubble-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+.leverage-bubble:nth-child(2) { animation-delay: 1.2s; }
+.leverage-bubble:nth-child(3) { animation-delay: 2.4s; }
+.leverage-bubble:nth-child(4) { animation-delay: 0.6s; }
+@media (max-width: 1300px) {
+    .leverage-bubble { width: 190px; height: 190px; font-size: 1rem; }
+}
+@media (max-width: 1100px) {
+    #leverage-bubbles-left, #leverage-bubbles-right { display: none !important; }
+}
+
+@media (max-width: 480px) {
+    .leverage-bubbles { gap: 8px; }
+    .leverage-bubble { padding: 6px 12px; font-size: 0.78rem; }
+}
+
+{% endblock %}
+
+{% block content %}
+{% if featured_video_embed %}
+<div class="featured-video-sidebar">
+    {{ featured_video_embed|safe }}
+</div>
+{% endif %}
+<div class="home-wrap">
+    <div class="hero">
+        <h1>Civic Mirror</h1>
+        <p>Upload evidence. Tag officials. Hold power accountable. Every elected office in America.</p>
+        <div class="home-stats">
+            <span><strong>{{ total_officials|default:"368,000+" }}</strong> officials</span>
+            <span><strong>{{ total_evidence|default:"102,000+" }}</strong> evidence</span>
+        </div>
+    </div>
+
+    <div id="hot-bills-container" class="hot-bills-section" style="display:none;">
+        <div class="hot-bills-header">
+            <span class="fire">&#128293;</span>
+            <h2>Hot Bills</h2>
+        </div>
+        <div id="hot-bills-scroll" class="hot-bills-scroll"></div>
+    </div>
+
+    <div class="state-grid">
+        {% for state in states %}
+        <a href="{% url 'state_view' state.code %}" class="state-tile{% if state.evidence > 0 %} has-both{% elif state.officials > 0 %} has-officials{% endif %}">
+            <div class="code">{{ state.code }}</div>
+            <div class="name">{{ state.name }}</div>
+            <div class="counts">
+                <strong>{{ state.officials }}</strong> officials
+                {% if state.evidence > 0 %}
+                &middot; <strong>{{ state.evidence }}</strong> evidence
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+
+{% load static %}
+<script src="{% static 'js/home.js' %}"></script>
+{% endblock %}

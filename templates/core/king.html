@@ -1,0 +1,647 @@
+{% extends "core/base.html" %}
+{% block title %}King Admin — Civic Mirror{% endblock %}
+
+{% block extra_css %}
+.king-wrap { max-width: 1600px; margin: 0 auto; padding: 16px 20px; }
+.king-wrap h1 { color: #d4a843; font-size: 1.3rem; margin: 0; display: inline-block; }
+.king-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+.king-section { background: #1a1d27; border: 1px solid #2a2d37; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; }
+.king-section h2 { color: #7eb8ff; font-size: 0.85rem; margin: 0 0 6px 0; white-space: nowrap; }
+.king-section h2 .count { color: #d4a843; font-weight: 400; }
+.king-span2 { grid-column: span 2; }
+.king-scroll { flex: 1; max-height: 300px; overflow-y: auto; }
+.king-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+.king-table th { text-align: left; color: #9ca3af; padding: 4px 5px; border-bottom: 1px solid #333; font-weight: 600; font-size: 0.7rem; }
+.king-table td { padding: 4px 5px; border-bottom: 1px solid #222; color: #ccc; }
+.king-table tr:hover { background: #1e2230; }
+.king-btn { padding: 2px 8px; font-size: 0.7rem; border: none; border-radius: 3px; cursor: pointer; font-weight: 600; }
+.king-btn-approve { background: #4caf7d; color: #0f1117; }
+.king-btn-reject { background: #e74c3c; color: #fff; }
+.king-btn-approve:hover { background: #3a9d6b; }
+.king-btn-reject:hover { background: #c0392b; }
+.stat-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+.stat-pill { background: #1a1d27; border: 1px solid #2a2d37; border-radius: 4px; padding: 4px 12px; font-size: 0.78rem; color: #9ca3af; }
+.stat-pill strong { color: #7eb8ff; margin-right: 4px; }
+.king-input { padding: 4px 6px; font-size: 0.78rem; background: #2a2a3e; color: #e0e0e0; border: 1px solid #444; border-radius: 3px; }
+.king-subsection { border-top: 1px solid #2a2d37; padding-top: 8px; margin-top: 8px; }
+.king-subsection h3 { color: #9ca3af; font-size: 0.78rem; margin: 0 0 4px 0; font-weight: 600; }
+.access-badge { display: inline-block; background: #d4a843; color: #0f1117; font-size: 0.65rem; font-weight: 700; border-radius: 8px; padding: 1px 6px; margin-left: 6px; }
+.king-tabs { display: flex; gap: 0; margin-bottom: 10px; border-bottom: 2px solid #2a2d37; }
+.king-tab-btn { padding: 6px 18px; font-size: 0.82rem; font-weight: 600; background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #9ca3af; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+.king-tab-btn:hover { color: #ccc; }
+.king-tab-btn.active { color: #d4a843; border-bottom-color: #d4a843; }
+{% endblock %}
+
+{% block content %}
+<div class="king-wrap">
+    <div class="stat-row">
+        <h1>King Admin</h1>
+        <div class="stat-pill"><strong>{{ stats.officials|default:"0" }}</strong> Officials</div>
+        <div class="stat-pill"><strong>{{ stats.evidence|default:"0" }}</strong> Evidence</div>
+        <div class="stat-pill"><strong>{{ stats.users|default:"0" }}</strong> Users</div>
+        {% if stats.pending_edits or stats.review_evidence or stats.pending_leverage or stats.pending_challengers or stats.pending_contributions %}
+        <div class="stat-pill" style="border-color:#d4a843;"><strong style="color:#d4a843;">{{ stats.pending_edits|add:stats.review_evidence|add:stats.pending_leverage|add:stats.pending_challengers|add:stats.pending_contributions }}</strong> Needs Review</div>
+        {% endif %}
+        <a href="{% url 'king_questions' %}" style="color:#4caf7d;font-weight:600;font-size:0.8rem;margin-left:auto;">Questions &rarr;</a>
+    </div>
+
+    <!-- TAB BAR -->
+    <div class="king-tabs">
+        <button class="king-tab-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="king-tab-btn" data-tab="outreach">Outreach</button>
+        <button class="king-tab-btn" data-tab="logs">Logs</button>
+    </div>
+
+    <!-- ═══ DASHBOARD TAB ═══ -->
+    <div class="king-tab-content" data-tab="dashboard">
+    <div class="king-grid">
+        <!-- REVIEW QUEUE: combined edits + user evidence (2 cols) -->
+        <div class="king-section king-span2">
+            <h2>Review Queue <span class="count">({{ stats.pending_edits|add:stats.review_evidence|add:stats.pending_leverage|add:stats.pending_contributions }})</span></h2>
+            <div class="king-scroll">
+            {% if pending_edits %}
+            <h3 style="color:#9ca3af;font-size:0.72rem;margin:0 0 4px 0;">EDITS</h3>
+            <table class="king-table">
+                <tr><th>Official</th><th>Field</th><th>New Value</th><th>By</th><th></th></tr>
+                {% for edit in pending_edits %}
+                <tr id="edit-row-{{ edit.pk }}">
+                    <td><a href="/state/{{ edit.official.district.state }}/" target="_blank" style="color:#7eb8f7;">{{ edit.official.first_name }} {{ edit.official.last_name|truncatechars:15 }}</a></td>
+                    <td>{{ edit.field_name }}</td>
+                    <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ edit.new_value|truncatechars:30 }}</td>
+                    <td style="color:#888;">{{ edit.submitted_by.username|default:"anon" }}</td>
+                    <td style="white-space:nowrap;">
+                        <button class="king-btn king-btn-approve" data-action="king-action" data-url="/king/approve-edit/{{ edit.pk }}/" data-row="edit-row-{{ edit.pk }}">&#10003;</button>
+                        <button class="king-btn king-btn-reject" data-action="king-action" data-url="/king/reject-edit/{{ edit.pk }}/" data-row="edit-row-{{ edit.pk }}">&#10005;</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% endif %}
+
+            {% if review_evidence %}
+            {% if pending_edits %}<div style="margin-top:8px;"></div>{% endif %}
+            <h3 style="color:#9ca3af;font-size:0.72rem;margin:0 0 4px 0;">EVIDENCE</h3>
+            <table class="king-table">
+                <tr><th>Title</th><th>Type</th><th>By</th><th>Date</th><th></th></tr>
+                {% for item in review_evidence %}
+                <tr id="ev-row-{{ item.pk }}">
+                    <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{% if item.external_url %}<a href="{{ item.external_url }}" target="_blank" style="color:#7eb8f7;">{{ item.title|truncatechars:50 }}</a>{% elif item.source_url %}<a href="{{ item.source_url }}" target="_blank" style="color:#7eb8f7;">{{ item.title|truncatechars:50 }}</a>{% else %}{{ item.title|truncatechars:50 }}{% endif %}</td>
+                    <td>{{ item.media_type }}</td>
+                    <td style="color:#888;">{{ item.submitted_by.username|default:"auto" }}</td>
+                    <td>{{ item.created_at|date:"M d" }}</td>
+                    <td style="white-space:nowrap;">
+                        <button class="king-btn king-btn-approve" data-action="king-action" data-url="/king/approve-evidence/{{ item.pk }}/" data-row="ev-row-{{ item.pk }}">&#10003;</button>
+                        <button class="king-btn king-btn-reject" data-action="king-action" data-url="/king/reject-evidence/{{ item.pk }}/" data-row="ev-row-{{ item.pk }}">&#10005;</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% endif %}
+
+            {% if pending_leverage %}
+            {% if pending_edits or review_evidence %}<div style="margin-top:8px;"></div>{% endif %}
+            <h3 style="color:#9ca3af;font-size:0.72rem;margin:0 0 4px 0;">LEVERAGE POINTS</h3>
+            <table class="king-table">
+                <tr><th>Title</th><th>Issue</th><th>Type</th><th>By</th><th></th></tr>
+                {% for lp in pending_leverage %}
+                <tr id="lp-row-{{ lp.pk }}">
+                    <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ lp.title|truncatechars:50 }}</td>
+                    <td style="color:#888;">{{ lp.issue.name|truncatechars:20 }}</td>
+                    <td>{{ lp.get_point_type_display }}</td>
+                    <td style="color:#888;">{{ lp.submitted_by.username|default:"anon" }}</td>
+                    <td style="white-space:nowrap;">
+                        <button class="king-btn king-btn-approve" data-action="leverage-review" data-pk="{{ lp.pk }}" data-verdict="approve" data-row="lp-row-{{ lp.pk }}">&#10003;</button>
+                        <button class="king-btn king-btn-reject" data-action="leverage-review" data-pk="{{ lp.pk }}" data-verdict="reject" data-row="lp-row-{{ lp.pk }}">&#10005;</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% endif %}
+
+            {% if pending_challengers %}
+            {% if pending_edits or review_evidence or pending_leverage %}<div style="margin-top:8px;"></div>{% endif %}
+            <h3 style="color:#9ca3af;font-size:0.72rem;margin:0 0 4px 0;">CHALLENGERS</h3>
+            <table class="king-table">
+                <tr><th>Candidate</th><th>Party</th><th>Challenging</th><th>Seat</th><th></th></tr>
+                {% for ch in pending_challengers %}
+                <tr id="ch-row-{{ ch.pk }}">
+                    <td style="color:#d4a843;">{{ ch.first_name }} {{ ch.last_name }}</td>
+                    <td>{{ ch.get_party_display }}</td>
+                    <td>{% if ch.candidate_for %}{{ ch.candidate_for.first_name }} {{ ch.candidate_for.last_name }}{% else %}—{% endif %}</td>
+                    <td style="color:#888;">{% if ch.office %}{{ ch.office.name }}{% endif %}{% if ch.district %} ({{ ch.district.state }}){% endif %}</td>
+                    <td style="white-space:nowrap;">
+                        <button class="king-btn king-btn-approve" data-action="king-action" data-url="/king/approve-challenger/{{ ch.pk }}/" data-row="ch-row-{{ ch.pk }}">&#10003;</button>
+                        <button class="king-btn king-btn-reject" data-action="king-action" data-url="/king/reject-challenger/{{ ch.pk }}/" data-row="ch-row-{{ ch.pk }}">&#10005;</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% endif %}
+
+            {% if pending_contributions %}
+            {% if pending_edits or review_evidence or pending_leverage or pending_challengers %}<div style="margin-top:8px;"></div>{% endif %}
+            <h3 style="color:#9ca3af;font-size:0.72rem;margin:0 0 4px 0;">COUNTY VIDEOS</h3>
+            <table class="king-table">
+                <tr><th>County</th><th>State</th><th>Name</th><th>Date</th><th>Video</th><th></th></tr>
+                {% for cv in pending_contributions %}
+                <tr id="cv-row-{{ cv.pk }}">
+                    <td>{{ cv.county }}</td>
+                    <td>{{ cv.state }}</td>
+                    <td style="color:#888;">{{ cv.submitter_name|default:"anonymous" }}</td>
+                    <td>{{ cv.created_at|date:"M d" }}</td>
+                    <td><a href="{{ cv.video.url }}" target="_blank" style="color:#7eb8f7;">Preview</a></td>
+                    <td style="white-space:nowrap;">
+                        <button class="king-btn king-btn-approve" data-action="king-action" data-url="/king/approve-contribution/{{ cv.pk }}/" data-row="cv-row-{{ cv.pk }}" data-show-yt="{{ cv.pk }}">&#10003;</button>
+                        <button class="king-btn king-btn-reject" data-action="king-action" data-url="/king/reject-contribution/{{ cv.pk }}/" data-row="cv-row-{{ cv.pk }}">&#10005;</button>
+                        <button class="king-btn" style="background:#c33;display:none;" id="yt-btn-{{ cv.pk }}" onclick="ytUpload({{ cv.pk }},this)">YT</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% endif %}
+
+            {% if not pending_edits and not review_evidence and not pending_leverage and not pending_challengers and not pending_contributions %}
+            <div style="color:#555;font-size:0.85rem;">Nothing to review.</div>
+            {% endif %}
+            </div>
+        </div>
+
+        <!-- FEATURED VIDEOS (2 cols) -->
+        <div class="king-section king-span2">
+            <h2>Featured Videos</h2>
+            <div style="margin-bottom:6px;">
+                <label style="color:#9ca3af;font-size:0.72rem;">Homepage Video</label>
+                <div style="display:flex;gap:6px;margin-top:2px;">
+                    <input type="text" id="featured-video-url" value="{{ featured_video_url|default:'' }}" placeholder="YouTube URL" class="king-input" style="flex:1;min-width:0;">
+                    <button class="king-btn king-btn-approve" id="save-featured-video-btn">Save</button>
+                    <span id="video-save-status" style="font-size:0.7rem;color:#888;"></span>
+                </div>
+            </div>
+            <div>
+                <label style="color:#9ca3af;font-size:0.72rem;">State Video Slots</label>
+                <div style="display:flex;gap:4px;margin-top:2px;flex-wrap:wrap;">
+                    <input type="text" id="sv-state" placeholder="ST" maxlength="2" class="king-input" style="width:40px;text-transform:uppercase;">
+                    <select id="sv-pos" class="king-input" style="width:52px;">
+                        <option value="1">Top</option>
+                        <option value="2">Mid</option>
+                        <option value="3">Bot</option>
+                    </select>
+                    <input type="text" id="sv-title" placeholder="Title" class="king-input" style="width:100px;">
+                    <input type="text" id="sv-url" placeholder="Video URL" class="king-input" style="flex:1;min-width:120px;">
+                    <button class="king-btn king-btn-approve" id="save-state-video-btn">Save</button>
+                    <button class="king-btn" style="background:#2a2d37;color:#f0c040;" id="bulk-state-video-btn">All States</button>
+                    <span id="sv-status" style="font-size:0.7rem;color:#888;"></span>
+                </div>
+            </div>
+            {% if state_videos %}
+            <div class="king-scroll" style="margin-top:6px;">
+            <table class="king-table" id="state-videos-table">
+                <tr><th>ST</th><th>Slot</th><th>Channel</th><th>Title</th><th>URL</th><th></th></tr>
+                {% for sv in state_videos %}
+                <tr id="sv-row-{{ sv.pk }}">
+                    <td>{{ sv.state }}</td>
+                    <td>{% if sv.position == 1 %}T{% elif sv.position == 2 %}M{% else %}B{% endif %}</td>
+                    <td style="color:#888;font-size:0.72em;">{{ sv.channel|truncatechars:12 }}</td>
+                    <td>{{ sv.title|truncatechars:20 }}</td>
+                    <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><a href="{{ sv.video_url }}" target="_blank" style="color:#7eb8f7;">{{ sv.video_url|truncatechars:30 }}</a></td>
+                    <td><button class="king-btn king-btn-reject" data-action="delete-sv" data-pk="{{ sv.pk }}" data-row="sv-row-{{ sv.pk }}">&#10005;</button></td>
+                </tr>
+                {% endfor %}
+            </table>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- CONTENT CREATORS (full width) -->
+    <div class="king-grid" style="grid-template-columns:1fr;">
+        <div class="king-section">
+            <h2>Content Creators</h2>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
+                <input type="hidden" id="cr-pk" value="">
+                <input type="text" id="cr-name" placeholder="Name" class="king-input" style="width:120px;">
+                <input type="text" id="cr-state" placeholder="ST" maxlength="2" class="king-input" style="width:36px;text-transform:uppercase;">
+                <select id="cr-platform" class="king-input" style="width:76px;">
+                    <option value="tiktok">TikTok</option>
+                    <option value="youtube">YouTube</option>
+                    <option value="instagram">IG</option>
+                    <option value="substack">Substack</option>
+                    <option value="twitter">X</option>
+                    <option value="multi">Multi</option>
+                </select>
+                <input type="text" id="cr-tiktok" placeholder="TikTok @" class="king-input" style="width:90px;">
+                <input type="text" id="cr-youtube" placeholder="YT handle" class="king-input" style="width:80px;">
+                <input type="text" id="cr-instagram" placeholder="IG @" class="king-input" style="width:70px;">
+                <input type="text" id="cr-followers" placeholder="Followers" class="king-input" style="width:65px;">
+                <input type="text" id="cr-email" placeholder="Email" class="king-input" style="width:120px;">
+                <input type="text" id="cr-official" placeholder="Official PK" class="king-input" style="width:60px;">
+                <button class="king-btn king-btn-approve" id="save-creator-btn">Save</button>
+                <button class="king-btn" style="background:#2a2d37;color:#999;" id="clear-creator-btn">Clear</button>
+                <span id="cr-status" style="font-size:0.7rem;color:#888;"></span>
+            </div>
+            <input type="text" id="cr-desc" placeholder="Description (what kind of content)" class="king-input" style="width:100%;box-sizing:border-box;margin-bottom:4px;">
+            {% if creators %}
+            <div style="margin-bottom:4px;">
+                <select id="cr-filter-state" class="king-input" style="font-size:0.72rem;">
+                    <option value="">All States</option>
+                    {% regroup creators by state as state_list %}
+                    {% for group in state_list %}
+                    <option value="{{ group.grouper }}">{{ group.grouper }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="king-scroll">
+            <table class="king-table" id="creators-table">
+                <tr><th>Name</th><th>ST</th><th>Platform</th><th>Handles</th><th>Followers</th><th>Official</th><th></th></tr>
+                {% for c in creators %}
+                <tr id="cr-row-{{ c.pk }}" data-state="{{ c.state }}">
+                    <td>{{ c.name }}</td>
+                    <td>{{ c.state }}</td>
+                    <td>{{ c.get_primary_platform_display }}</td>
+                    <td style="font-size:0.72em;color:#888;">
+                        {% if c.tiktok_handle %}TT:{{ c.tiktok_handle }} {% endif %}
+                        {% if c.youtube_handle %}YT:{{ c.youtube_handle }} {% endif %}
+                        {% if c.instagram_handle %}IG:{{ c.instagram_handle }}{% endif %}
+                    </td>
+                    <td style="font-size:0.75em;">{{ c.follower_count }}</td>
+                    <td>{% if c.official %}<span style="color:#7eb8f7;">{{ c.official.first_name }} {{ c.official.last_name }}</span>{% endif %}</td>
+                    <td style="white-space:nowrap;">
+                        <button class="king-btn" style="background:#2a2d37;color:#7eb8f7;font-size:0.65rem;" data-action="edit-creator" data-pk="{{ c.pk }}" data-name="{{ c.name|escapejs }}" data-state="{{ c.state }}" data-platform="{{ c.primary_platform }}" data-tiktok="{{ c.tiktok_handle|escapejs }}" data-youtube="{{ c.youtube_handle|escapejs }}" data-instagram="{{ c.instagram_handle|escapejs }}" data-followers="{{ c.follower_count|escapejs }}" data-email="{{ c.email|escapejs }}" data-official="{{ c.official_id|default_if_none:"" }}" data-desc="{{ c.description|escapejs }}">Edit</button>
+                        <button class="king-btn king-btn-reject" data-action="delete-creator" data-pk="{{ c.pk }}" data-row="cr-row-{{ c.pk }}">&#10005;</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+            </div>
+            {% else %}<div style="color:#555;font-size:0.8rem;">None yet.</div>{% endif %}
+        </div>
+    </div>
+    </div>
+
+    <!-- ═══ OUTREACH TAB ═══ -->
+    <div class="king-tab-content" data-tab="outreach" style="display:none;">
+    <!-- STATE LINK DROPPER -->
+    <div class="king-grid" style="grid-template-columns:1fr;">
+        <div class="king-section">
+            <h2>State Link Dropper</h2>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+                <select id="sld-state" class="king-input" style="width:55px;">
+                    <option value="">ST</option>
+                    {% for code, name in states.items %}
+                    <option value="{{ code }}">{{ code }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" id="sld-url" placeholder="Paste article URL..." class="king-input" style="flex:1;min-width:200px;">
+                <button class="king-btn king-btn-approve" id="sld-preview-btn">Preview</button>
+                <span id="sld-status" style="font-size:0.72rem;color:#888;align-self:center;"></span>
+            </div>
+            <div id="sld-preview" style="display:none;">
+                <div style="margin-bottom:6px;display:flex;gap:6px;align-items:center;">
+                    <span style="font-size:0.72rem;color:#9ca3af;">Check items to post. Category:</span>
+                    <select id="sld-category" class="king-input" style="width:80px;font-size:0.72rem;">
+                        <option value="info">Info</option>
+                        <option value="election">Election</option>
+                        <option value="community">Community</option>
+                        <option value="meeting">Meeting</option>
+                    </select>
+                    <button class="king-btn" style="background:#2a2d37;color:#7eb8f7;font-size:0.65rem;" id="sld-check-all">All</button>
+                    <button class="king-btn" style="background:#2a2d37;color:#888;font-size:0.65rem;" id="sld-uncheck-all">None</button>
+                </div>
+                <div id="sld-items" style="max-height:300px;overflow-y:auto;"></div>
+                <div style="display:flex;gap:6px;margin-top:8px;">
+                    <button class="king-btn king-btn-approve" id="sld-post-btn">Post to All Counties</button>
+                    <span id="sld-post-status" style="font-size:0.72rem;color:#888;align-self:center;"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CANDIDATE WATCHLIST -->
+    <div class="king-grid" style="grid-template-columns:1fr;">
+        <div class="king-section">
+            <h2>Candidate Watchlist <span class="count">({{ watchlist_entries|length }})</span></h2>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
+                <input type="hidden" id="cw-pk" value="">
+                <input type="text" id="cw-name" placeholder="Candidate name" class="king-input" style="width:140px;">
+                <input type="text" id="cw-state" placeholder="ST" maxlength="2" class="king-input" style="width:36px;text-transform:uppercase;">
+                <input type="text" id="cw-county" placeholder="County" class="king-input" style="width:100px;">
+                <input type="text" id="cw-office" placeholder="Office sought" class="king-input" style="width:130px;">
+                <input type="text" id="cw-facebook" placeholder="Facebook URL" class="king-input" style="width:140px;">
+                <input type="text" id="cw-instagram" placeholder="Instagram URL" class="king-input" style="width:140px;">
+                <input type="text" id="cw-twitter" placeholder="X/Twitter URL" class="king-input" style="width:130px;">
+                <button class="king-btn king-btn-approve" id="save-watchlist-btn">Save</button>
+                <button class="king-btn" style="background:#2a2d37;color:#999;" id="clear-watchlist-btn">Clear</button>
+                <span id="cw-status" style="font-size:0.7rem;color:#888;"></span>
+            </div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
+                <input type="text" id="cw-tiktok" placeholder="TikTok URL" class="king-input" style="width:130px;">
+                <input type="text" id="cw-youtube" placeholder="YouTube URL" class="king-input" style="width:130px;">
+                <input type="text" id="cw-notes" placeholder="Notes" class="king-input" style="flex:1;min-width:150px;">
+            </div>
+            {% if watchlist_entries %}
+            <div class="king-scroll" style="max-height:250px;">
+            <table class="king-table" id="watchlist-table">
+                <tr><th>Name</th><th>ST</th><th>County</th><th>Office</th><th>Socials</th><th>Source</th><th>Status</th><th></th></tr>
+                {% for w in watchlist_entries %}
+                <tr id="cw-row-{{ w.pk }}" data-state="{{ w.state }}">
+                    <td style="color:#d4a843;">{{ w.candidate_name }}</td>
+                    <td>{{ w.state }}</td>
+                    <td>{{ w.county|default:"—" }}</td>
+                    <td style="font-size:0.72em;color:#888;">{{ w.office_sought|default:"—" }}</td>
+                    <td style="font-size:0.72em;">
+                        {% for platform, url in w.socials.items %}
+                        <span style="color:#7eb8f7;">{{ platform|truncatechars:2|upper }}</span>
+                        {% empty %}—{% endfor %}
+                    </td>
+                    <td style="font-size:0.72em;color:#888;">{{ w.get_source_display }}</td>
+                    <td>
+                        {% if w.status == 'active' %}<span style="color:#4caf7d;font-size:0.72em;">Active</span>
+                        {% elif w.status == 'paused' %}<span style="color:#f39c12;font-size:0.72em;">Paused</span>
+                        {% else %}<span style="color:#888;font-size:0.72em;">{{ w.get_status_display }}</span>{% endif %}
+                    </td>
+                    <td style="white-space:nowrap;">
+                        <button class="king-btn" style="background:#2a2d37;color:#7eb8f7;font-size:0.65rem;" data-action="edit-watchlist"
+                            data-pk="{{ w.pk }}"
+                            data-name="{{ w.candidate_name|escapejs }}"
+                            data-state="{{ w.state }}"
+                            data-county="{{ w.county|escapejs }}"
+                            data-office="{{ w.office_sought|escapejs }}"
+                            data-facebook="{{ w.socials.facebook|default_if_none:'' }}"
+                            data-instagram="{{ w.socials.instagram|default_if_none:'' }}"
+                            data-twitter="{{ w.socials.twitter|default_if_none:'' }}"
+                            data-tiktok="{{ w.socials.tiktok|default_if_none:'' }}"
+                            data-youtube="{{ w.socials.youtube|default_if_none:'' }}"
+                            data-notes="{{ w.notes|escapejs }}"
+                            data-wstatus="{{ w.status }}">Edit</button>
+                        {% if w.status == 'active' %}
+                        <button class="king-btn" style="background:#2a2d37;color:#f39c12;font-size:0.65rem;" data-action="pause-watchlist" data-pk="{{ w.pk }}" data-row="cw-row-{{ w.pk }}">Pause</button>
+                        {% elif w.status == 'paused' %}
+                        <button class="king-btn" style="background:#2a2d37;color:#4caf7d;font-size:0.65rem;" data-action="resume-watchlist" data-pk="{{ w.pk }}" data-row="cw-row-{{ w.pk }}">Resume</button>
+                        {% endif %}
+                        <button class="king-btn king-btn-reject" data-action="delete-watchlist" data-pk="{{ w.pk }}" data-row="cw-row-{{ w.pk }}">&#10005;</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+            </div>
+            {% else %}<div style="color:#555;font-size:0.8rem;">No candidates being watched.</div>{% endif %}
+        </div>
+    </div>
+
+    <!-- LEVERAGE -->
+    <div class="king-grid">
+        <!-- LEVERAGE ISSUES (1 col) -->
+        <div class="king-section">
+            <h2>Leverage Issues</h2>
+            <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px;">
+                <input type="hidden" id="li-pk" value="">
+                <input type="text" id="li-name" placeholder="Issue name" class="king-input">
+                <input type="text" id="li-label" placeholder="Bubble label (short)" maxlength="50" class="king-input">
+                <div style="display:flex;gap:4px;">
+                    <input type="color" id="li-color" value="#e74c3c" style="width:30px;height:26px;padding:0;border:1px solid #444;border-radius:3px;cursor:pointer;">
+                    <input type="number" id="li-sort" placeholder="Sort" class="king-input" style="width:50px;" value="0">
+                </div>
+                <input type="text" id="li-tagline" placeholder="Tagline (one-liner)" class="king-input">
+                <div style="display:flex;gap:4px;">
+                    <button class="king-btn king-btn-approve" id="save-leverage-issue-btn">Save</button>
+                    <button class="king-btn" style="background:#2a2d37;color:#999;" id="clear-leverage-issue-btn">Clear</button>
+                    <span id="li-status" style="font-size:0.7rem;color:#888;"></span>
+                </div>
+            </div>
+            <div class="king-scroll">
+            <table class="king-table" id="leverage-issues-table">
+                <tr><th>Name</th><th>Color</th><th>Pts</th><th></th></tr>
+                {% for li in leverage_issues %}
+                <tr id="li-row-{{ li.pk }}" data-pk="{{ li.pk }}" style="cursor:pointer;">
+                    <td data-action="select-leverage-issue" data-pk="{{ li.pk }}" data-name="{{ li.name|escapejs }}" data-label="{{ li.bubble_label|escapejs }}" data-color="{{ li.bubble_color }}" data-tagline="{{ li.tagline|escapejs }}" data-sort="{{ li.sort_order }}">{{ li.bubble_label|default:li.name|truncatechars:20 }}</td>
+                    <td><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:{{ li.bubble_color }};"></span></td>
+                    <td>{{ li.leverage_points.count }}</td>
+                    <td style="white-space:nowrap;">
+                        <button class="king-btn" style="background:#2a2d37;color:#7eb8f7;font-size:0.65rem;" data-action="edit-leverage-issue" data-pk="{{ li.pk }}" data-name="{{ li.name|escapejs }}" data-label="{{ li.bubble_label|escapejs }}" data-color="{{ li.bubble_color }}" data-tagline="{{ li.tagline|escapejs }}" data-sort="{{ li.sort_order }}">Edit</button>
+                        <button class="king-btn king-btn-reject" data-action="delete-leverage-issue" data-pk="{{ li.pk }}" data-row="li-row-{{ li.pk }}">&#10005;</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+            </div>
+        </div>
+
+        <!-- LEVERAGE POINTS (3 cols) -->
+        <div class="king-section" style="grid-column:span 3;">
+            <h2>Leverage Points <span class="count" id="lp-issue-label"></span></h2>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">
+                <input type="hidden" id="lp-pk" value="">
+                <input type="hidden" id="lp-issue-id" value="">
+                <input type="text" id="lp-title" placeholder="Point title" class="king-input" style="flex:1;min-width:160px;">
+                <select id="lp-type" class="king-input" style="width:100px;">
+                    <option value="legal">Legal</option>
+                    <option value="financial">Financial</option>
+                    <option value="media">Media</option>
+                    <option value="direct_action">Direct Action</option>
+                    <option value="organizational">Organizational</option>
+                    <option value="electoral">Electoral</option>
+                </select>
+                <select id="lp-status" class="king-input" style="width:76px;">
+                    <option value="approved">Approved</option>
+                    <option value="pending">Pending</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+                <input type="number" id="lp-sort" placeholder="Sort" class="king-input" style="width:45px;" value="0">
+                <label style="color:#9ca3af;font-size:0.72rem;display:flex;align-items:center;gap:2px;"><input type="checkbox" id="lp-protected"> Protected</label>
+            </div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">
+                <textarea id="lp-desc" placeholder="Description" class="king-input" style="flex:1;min-width:200px;min-height:36px;font-family:inherit;resize:vertical;"></textarea>
+            </div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
+                <input type="text" id="lp-source" placeholder="Source URL" class="king-input" style="flex:1;min-width:150px;">
+                <button class="king-btn king-btn-approve" id="save-leverage-point-btn">Save Point</button>
+                <button class="king-btn" style="background:#2a2d37;color:#999;" id="clear-leverage-point-btn">Clear</button>
+                <span id="lp-status-msg" style="font-size:0.7rem;color:#888;"></span>
+            </div>
+            <div id="lp-select-prompt" style="color:#555;font-size:0.82rem;">Select an issue to manage its leverage points.</div>
+            <div class="king-scroll" id="lp-list-area" style="display:none;"></div>
+
+            <!-- Inline action/entity forms (shown when editing a point) -->
+            <div id="lp-sub-forms" style="display:none;margin-top:8px;">
+                <div class="king-subsection">
+                    <h3>Actions <span id="lp-sub-point-label" style="color:#7eb8ff;"></span></h3>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">
+                        <input type="hidden" id="la-pk" value="">
+                        <input type="hidden" id="la-lp-id" value="">
+                        <input type="text" id="la-text" placeholder="Action text" class="king-input" style="flex:1;min-width:150px;">
+                        <select id="la-type" class="king-input" style="width:70px;">
+                            <option value="call">Call</option>
+                            <option value="email">Email</option>
+                            <option value="attend">Attend</option>
+                            <option value="donate">Donate</option>
+                            <option value="share">Share</option>
+                            <option value="legal">Legal</option>
+                            <option value="other">Other</option>
+                        </select>
+                        <input type="text" id="la-url" placeholder="URL" class="king-input" style="width:120px;">
+                        <input type="number" id="la-sort" placeholder="#" class="king-input" style="width:35px;" value="0">
+                        <button class="king-btn king-btn-approve" id="save-leverage-action-btn">+</button>
+                    </div>
+                    <div id="la-list"></div>
+                </div>
+                <div class="king-subsection">
+                    <h3>Entities</h3>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">
+                        <input type="hidden" id="le-pk" value="">
+                        <input type="hidden" id="le-lp-id" value="">
+                        <input type="text" id="le-name" placeholder="Name" class="king-input" style="width:120px;">
+                        <input type="text" id="le-role" placeholder="Role" class="king-input" style="width:100px;">
+                        <select id="le-type" class="king-input" style="width:80px;">
+                            <option value="person">Person</option>
+                            <option value="law_firm">Law Firm</option>
+                            <option value="agency">Agency</option>
+                            <option value="company">Company</option>
+                            <option value="org">Org</option>
+                        </select>
+                        <input type="text" id="le-url" placeholder="URL" class="king-input" style="width:120px;">
+                        <button class="king-btn king-btn-approve" id="save-leverage-entity-btn">+</button>
+                    </div>
+                    <div id="le-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <!-- ═══ LOGS TAB ═══ -->
+    <div class="king-tab-content" data-tab="logs" style="display:none;">
+    <div class="king-grid">
+        <!-- USERS + CREATE + ACCESS (2 cols) -->
+        <div class="king-section king-span2">
+            <h2>Users{% if pending_access %}<span class="access-badge">{{ pending_access|length }} request{{ pending_access|length|pluralize }}</span>{% endif %}</h2>
+
+            {% if pending_access %}
+            <div style="margin-bottom:6px;">
+                {% for p in pending_access %}
+                <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;padding:4px 6px;background:#2a2d37;border-radius:3px;font-size:0.75rem;">
+                    <span style="color:#e0e0e0;flex:1;">{{ p.user.username }} wants Lvl {{ p.requested_level }}</span>
+                    <button class="king-btn king-btn-approve" data-action="king-action" data-url="/king/approve-access/{{ p.pk }}/" data-row="access-row-{{ p.pk }}" style="padding:1px 6px;">&#10003;</button>
+                    <button class="king-btn king-btn-reject" data-action="king-action" data-url="/king/deny-access/{{ p.pk }}/" data-row="access-row-{{ p.pk }}" style="padding:1px 6px;">&#10005;</button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="king-scroll">
+            <table class="king-table">
+                <tr><th>Name</th><th>Lvl</th><th>Last Login</th></tr>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.username }}{% if u.is_staff %} <span style="color:#d4a843;font-size:0.65rem;">STAFF</span>{% endif %}</td>
+                    <td>
+                        <select data-action="set-editor-level" data-profile-pk="{{ u.profile.pk }}" style="padding:1px 3px;font-size:0.72rem;background:#2a2a3e;color:#e0e0e0;border:1px solid #444;border-radius:2px;width:32px;">
+                            <option value="0"{% if u.profile.editor_level == 0 %} selected{% endif %}>0</option>
+                            <option value="1"{% if u.profile.editor_level == 1 %} selected{% endif %}>1</option>
+                            <option value="2"{% if u.profile.editor_level == 2 %} selected{% endif %}>2</option>
+                        </select>
+                    </td>
+                    <td style="color:#888;">{{ u.last_login|date:"M d"|default:"Never" }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+            </div>
+
+            <div class="king-subsection">
+                <h3>Create User</h3>
+                <form id="create-user-form" style="display:flex;flex-direction:column;gap:4px;">
+                    {% csrf_token %}
+                    <input type="text" name="username" placeholder="Username" required class="king-input">
+                    <input type="password" name="password" placeholder="Password" required class="king-input">
+                    <div style="display:flex;gap:4px;align-items:center;">
+                        <label style="color:#9ca3af;font-size:0.75rem;cursor:pointer;"><input type="checkbox" name="is_staff"> Staff</label>
+                        <select name="editor_level" class="king-input" style="flex:1;">
+                            <option value="0">Lvl 0</option>
+                            <option value="1">Lvl 1</option>
+                            <option value="2">Lvl 2</option>
+                        </select>
+                        <button type="submit" class="king-btn king-btn-approve">Create</button>
+                    </div>
+                    <span id="create-user-status" style="font-size:0.72rem;color:#888;"></span>
+                </form>
+            </div>
+        </div>
+
+        <!-- RECENT CHANGES (2 cols) -->
+        <div class="king-section king-span2">
+            <h2>Recent Changes</h2>
+            <div class="king-scroll">
+            {% if recent_changes %}
+            <table class="king-table">
+                <tr><th>Official</th><th>Field</th><th>By</th></tr>
+                {% for log in recent_changes %}
+                <tr>
+                    <td>{{ log.official.last_name|truncatechars:14 }}</td>
+                    <td>{{ log.field_name }}</td>
+                    <td style="color:#888;">{{ log.changed_by.username|default:"sys"|truncatechars:10 }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% else %}<div style="color:#555;font-size:0.8rem;">None</div>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- CALENDAR IMPORTS -->
+    <div class="king-grid" style="grid-template-columns:1fr;">
+        <div class="king-section">
+            <h2>Calendar Imports <span class="count">({{ calendar_total }} total events)</span></h2>
+            <div class="king-scroll" style="max-height:250px;">
+            <table class="king-table">
+                <tr><th>Date</th><th>Source</th><th>County</th><th>Events</th><th>Range</th><th></th></tr>
+                {% for b in calendar_batches %}
+                <tr id="cal-batch-{{ forloop.counter }}">
+                    <td>{{ b.import_date|date:"M d" }}</td>
+                    <td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><a href="{{ b.source_url }}" target="_blank" style="color:#7eb8f7;">{{ b.source_url|truncatechars:50 }}</a></td>
+                    <td>{{ b.county }}, {{ b.state }}</td>
+                    <td>{{ b.count }}</td>
+                    <td style="color:#888;">{{ b.earliest|date:"M d" }} – {{ b.latest|date:"M d" }}</td>
+                    <td>
+                        <button class="king-btn king-btn-reject" data-action="delete-cal-batch" data-source-url="{{ b.source_url }}" data-import-date="{{ b.import_date|date:'Y-m-d' }}" data-row="cal-batch-{{ forloop.counter }}">Delete Batch</button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="color:#888;">No scraped calendar imports yet.</td></tr>
+                {% endfor %}
+            </table>
+            </div>
+        </div>
+
+        <!-- COUNTY VIDEOS -->
+        <div class="king-section king-span2">
+            <h2>County Videos <span class="count">({{ all_county_videos|length }})</span></h2>
+            <div class="king-scroll" style="max-height:250px;">
+            <table class="king-table">
+                <tr><th>County</th><th>State</th><th>Status</th><th>YouTube</th><th>Submitter</th><th>Date</th><th></th></tr>
+                {% for cv in all_county_videos %}
+                <tr id="cvall-row-{{ cv.pk }}">
+                    <td>{{ cv.county }}</td>
+                    <td>{{ cv.state }}</td>
+                    <td style="color:{% if cv.status == 'approved' %}#4ade80{% elif cv.status == 'rejected' %}#f87171{% else %}#d4a843{% endif %};">{{ cv.get_status_display }}</td>
+                    <td>{% if cv.youtube_id %}<a href="https://youtube.com/watch?v={{ cv.youtube_id }}" target="_blank" style="color:#7eb8f7;">{{ cv.youtube_id }}</a>{% else %}<span style="color:#555;">—</span>{% endif %}</td>
+                    <td style="color:#888;">{{ cv.submitter_name|default:"anonymous" }}</td>
+                    <td>{{ cv.created_at|date:"M d" }}</td>
+                    <td style="white-space:nowrap;">
+                        <a href="{{ cv.video.url }}" target="_blank" style="color:#7eb8f7;margin-right:6px;">Preview</a>
+                        <button class="king-btn king-btn-reject" data-action="king-action" data-url="/king/delete-county-video/{{ cv.pk }}/" data-row="cvall-row-{{ cv.pk }}">&#10005;</button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" style="color:#888;">No county videos yet.</td></tr>
+                {% endfor %}
+            </table>
+            </div>
+        </div>
+    </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% load static %}
+<script src="{% static 'js/king.js' %}"></script>
+{% endblock %}

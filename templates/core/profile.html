@@ -1,0 +1,141 @@
+{% extends "core/base.html" %}
+{% block title %}My Profile — Civic Mirror{% endblock %}
+
+{% block extra_css %}
+.profile-wrap { max-width: 520px; margin: 40px auto; padding: 24px; background: #1a1d27; border: 1px solid #2a2d37; border-radius: 8px; }
+.profile-wrap h2 { color: #7eb8ff; margin-bottom: 16px; font-size: 1.3rem; }
+.profile-wrap label { display: block; color: #9ca3af; font-size: 0.85rem; margin-bottom: 4px; margin-top: 14px; }
+.profile-wrap input[type="text"],
+.profile-wrap input[type="email"],
+.profile-wrap textarea {
+    width: 100%; padding: 9px 12px; font-size: 0.95rem;
+    background: #2a2a3e; color: #e0e0e0; border: 1px solid #444; border-radius: 4px;
+    box-sizing: border-box; font-family: inherit;
+}
+.profile-wrap input:focus, .profile-wrap textarea:focus { outline: none; border-color: #7eb8ff; }
+.profile-wrap textarea { height: 60px; resize: vertical; }
+.profile-wrap button {
+    margin-top: 20px; width: 100%; padding: 10px; font-size: 0.95rem; font-weight: 700;
+    background: #7eb8ff; color: #0f1117; border: none; border-radius: 4px; cursor: pointer;
+}
+.profile-wrap button:hover { background: #5a9bef; }
+.profile-saved { color: #4caf7d; font-size: 0.85rem; margin-top: 10px; }
+.profile-ballot { margin-top: 16px; padding: 12px; background: #16213e; border: 1px solid #2a4a6e; border-radius: 6px; }
+.profile-ballot a { color: #4caf7d; font-weight: 600; }
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+    .profile-wrap { margin: 20px 12px; max-width: none; }
+    .profile-wrap input[type="text"],
+    .profile-wrap input[type="email"],
+    .profile-wrap textarea { min-height: 44px; font-size: 1rem; }
+    .profile-wrap button { min-height: 48px; font-size: 1rem; }
+}
+{% endblock %}
+
+{% block content %}
+<div class="profile-wrap">
+    <h2>My Profile</h2>
+    <form method="post">
+        {% csrf_token %}
+        <label for="display_name">Display Name</label>
+        <input type="text" name="display_name" id="display_name" value="{{ profile.display_name }}" placeholder="Your full name">
+
+        <label for="preferred_email">Preferred Email</label>
+        <input type="email" name="preferred_email" id="preferred_email" value="{{ profile.preferred_email }}" placeholder="Used as reply-to on emails you send">
+
+        <label for="phone">Phone</label>
+        <input type="text" name="phone" id="phone" value="{{ profile.phone }}" placeholder="Optional">
+
+        <label for="address">Home Address</label>
+        <textarea name="address" id="address" placeholder="e.g. 200 N Main St, Spencer, IN 47460">{{ profile.address }}</textarea>
+        <div style="font-size:0.75rem;color:#666;margin-top:3px;">Used to verify your county and match you to your ballot. Verified via Census Geocoder.</div>
+
+        <div style="margin-top:16px;display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" name="auto_email_enabled" id="auto_email_enabled" {% if profile.auto_email_enabled %}checked{% endif %} style="width:auto;">
+            <label for="auto_email_enabled" style="margin:0;cursor:pointer;">Auto-email my reps when I feel strongly about a bill</label>
+        </div>
+        <div style="font-size:0.72rem;color:#666;margin-top:3px;margin-left:24px;">When you encounter the same bill 10 times, a neutral email is sent to your state/federal reps and the bill's sponsor: "this bill matters to me."</div>
+
+        <label for="verdict_view" style="margin-top:18px;">Default Evidence View</label>
+        <select name="verdict_view" id="verdict_view" style="width:100%;padding:9px 12px;font-size:0.95rem;background:#2a2a3e;color:#e0e0e0;border:1px solid #444;border-radius:4px;box-sizing:border-box;font-family:inherit;">
+            <option value="editorial"{% if profile.verdict_view == 'editorial' %} selected{% endif %}>Editorial (staff ratings)</option>
+            <option value="personal"{% if profile.verdict_view == 'personal' %} selected{% endif %}>My Ratings</option>
+        </select>
+        <div style="font-size:0.72rem;color:#666;margin-top:3px;">Editorial shows staff-assigned verdicts. "My Ratings" shows your personal verdicts on evidence.</div>
+
+        <button type="submit">Save Profile</button>
+    </form>
+
+    {% if saved %}
+    <div class="profile-saved">Profile saved.</div>
+    {% endif %}
+
+    {% if profile.address_verified and profile.county and profile.state %}
+    <div class="profile-ballot">
+        Your ballot: <a href="/state/{{ profile.state }}/county/{{ profile.county }}/">{{ profile.county }} County, {{ profile.state }}</a>
+    </div>
+    {% elif profile.address and not profile.address_verified %}
+    <div style="margin-top:12px;color:#e74c3c;font-size:0.85rem;">Could not verify that address. Try including street, city, state, and zip.</div>
+    {% endif %}
+
+    <!-- Editor Level -->
+    <div style="margin-top:20px;padding:14px;background:#16213e;border:1px solid #2a4a6e;border-radius:6px;">
+        <div style="font-size:0.85rem;color:#9ca3af;margin-bottom:6px;">Editor Access Level</div>
+        {% if user.is_staff %}
+        <div style="color:#d4a843;font-weight:600;font-size:0.95rem;">Staff (full access)</div>
+        {% elif profile.editor_level == 2 %}
+        <div style="color:#7eb8ff;font-weight:600;font-size:0.95rem;">Level 2 — Editor</div>
+        <div style="font-size:0.75rem;color:#888;margin-top:4px;">You can add/remove photos, rate bills, edit contact info, party, website, delete evidence, and edit budgets.</div>
+        {% elif profile.editor_level == 1 %}
+        <div style="color:#4caf7d;font-weight:600;font-size:0.95rem;">Level 1 — Trusted</div>
+        <div style="font-size:0.75rem;color:#888;margin-top:4px;">You can add photos, rate bills, add email/phone directly, and submit Q&A responses.</div>
+        {% else %}
+        <div style="color:#9ca3af;font-weight:600;font-size:0.95rem;">Level 0 — Public</div>
+        <div style="font-size:0.75rem;color:#888;margin-top:4px;">All your edits are queued for staff review.</div>
+        {% if profile.requested_level is not None %}
+        <div style="margin-top:8px;padding:8px 12px;background:#2a2a3e;border-radius:4px;font-size:0.82rem;color:#f39c12;">
+            Access request pending (Level {{ profile.requested_level }})
+        </div>
+        {% else %}
+        <form id="request-access-form" data-url="{% url 'request_editor_access' %}" style="margin-top:10px;">
+            {% csrf_token %}
+            <textarea name="reason" placeholder="Why do you want editor access? (optional)" style="width:100%;height:50px;padding:8px;font-size:0.82rem;background:#2a2a3e;color:#e0e0e0;border:1px solid #444;border-radius:4px;resize:vertical;box-sizing:border-box;font-family:inherit;"></textarea>
+            <div style="display:flex;gap:8px;margin-top:6px;align-items:center;">
+                <button type="submit" style="padding:6px 14px;font-size:0.82rem;font-weight:600;background:#4caf7d;color:#0f1117;border:none;border-radius:4px;cursor:pointer;">Request Editor Access</button>
+                <span id="request-access-status" style="font-size:0.78rem;color:#888;"></span>
+            </div>
+        </form>
+        {% load static %}
+        <script src="{% static 'js/profile.js' %}"></script>
+        {% endif %}
+        {% endif %}
+    </div>
+
+    <div style="margin-top:20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <a href="{% url 'mobile_page' %}" style="color:#7eb8ff;font-size:0.85rem;font-weight:600;">Mobile Upload</a>
+        {% if user.is_staff %}<a href="{% url 'king_dashboard' %}" style="color:#d4a843;font-weight:600;font-size:0.85rem;">Admin Dashboard</a>{% endif %}
+        <form method="post" action="{% url 'logout' %}" style="display:inline;">{% csrf_token %}<button type="submit" style="background:none;border:none;color:#e74c3c;font-size:0.85rem;cursor:pointer;padding:0;font-family:inherit;">Sign Out</button></form>
+    </div>
+
+    {% if auto_emails %}
+    <div style="margin-top:24px;padding-top:16px;border-top:1px solid #2a2d37;">
+        <h3 style="color:#7eb8ff;font-size:1rem;margin-bottom:10px;">Auto-Email History</h3>
+        <div style="max-height:300px;overflow-y:auto;">
+        {% for log in auto_emails %}
+            <div style="padding:8px 0;border-bottom:1px solid #222;font-size:0.82rem;">
+                <div style="display:flex;justify-content:space-between;">
+                    <span style="color:#e0e0e0;">{{ log.official_name }}</span>
+                    <span style="color:#666;">{{ log.created_at|date:"M j, Y" }}</span>
+                </div>
+                <div style="color:#888;margin-top:2px;">
+                    {{ log.get_official_role_display }} &middot; {{ log.bill.title|truncatechars:60 }}
+                    <span style="margin-left:6px;color:{% if log.status == 'sent' %}#4caf7d{% elif log.status == 'failed' %}#e74c3c{% else %}#f39c12{% endif %};">{{ log.get_status_display }}</span>
+                </div>
+            </div>
+        {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

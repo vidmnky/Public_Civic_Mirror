@@ -1,0 +1,128 @@
+{% extends "core/base.html" %}
+{% block title %}Manage Questions — Civic Mirror{% endblock %}
+
+{% block extra_css %}
+.kq-wrap { max-width: 960px; margin: 0 auto; padding: 20px 24px; }
+.kq-wrap h1 { color: #d4a843; font-size: 1.4rem; margin-bottom: 16px; }
+.kq-section { background: #1a1d27; border: 1px solid #2a2d37; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+.kq-section h2 { color: #7eb8ff; font-size: 1rem; margin-bottom: 10px; }
+.kq-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.kq-table th { text-align: left; color: #9ca3af; padding: 6px 8px; border-bottom: 1px solid #333; font-weight: 600; }
+.kq-table td { padding: 6px 8px; border-bottom: 1px solid #222; color: #ccc; }
+.kq-table tr:hover { background: #1e2230; }
+.kq-btn { padding: 4px 12px; font-size: 0.78rem; border: none; border-radius: 3px; cursor: pointer; font-weight: 600; }
+.kq-btn-toggle-on { background: #4caf7d; color: #0f1117; }
+.kq-btn-toggle-off { background: #e74c3c; color: #fff; }
+/* Picker styles */
+.kq-picker-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.kq-picker-bar select {
+    padding: 6px 10px; font-size: 0.85rem; background: #2a2a3e; color: #e0e0e0;
+    border: 1px solid #444; border-radius: 4px; min-width: 180px; font-family: inherit;
+}
+.kq-officials-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; margin-top: 10px; }
+.kq-off-card {
+    background: #22253a; border: 1px solid #333; border-radius: 5px; padding: 8px;
+    display: flex; align-items: center; gap: 8px; cursor: pointer; transition: border-color .15s;
+}
+.kq-off-card:hover { border-color: #7eb8ff; }
+.kq-off-card.checked { border-color: #4caf7d; background: #1a2e28; }
+.kq-off-card input[type=checkbox] { flex-shrink: 0; accent-color: #4caf7d; }
+.kq-off-photo { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #333; flex-shrink: 0; }
+.kq-off-info { overflow: hidden; }
+.kq-off-name { color: #e0e0e0; font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kq-off-office { color: #9ca3af; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kq-off-party { font-size: 0.68rem; color: #888; }
+.kq-bulk-actions { margin-top: 8px; display: flex; gap: 8px; }
+.kq-bulk-actions button { font-size: 0.75rem; padding: 3px 10px; }
+/* Question blocks */
+.kq-qblock { background: #1e2130; border: 1px solid #2a2d37; border-radius: 5px; padding: 12px; margin-bottom: 10px; }
+.kq-qblock textarea {
+    width: 100%; padding: 6px 10px; font-size: 0.85rem; background: #2a2a3e; color: #e0e0e0;
+    border: 1px solid #444; border-radius: 4px; font-family: inherit; resize: vertical;
+}
+.kq-qblock label { color: #9ca3af; font-size: 0.78rem; display: block; margin-bottom: 3px; margin-top: 8px; }
+.kq-qblock label:first-child { margin-top: 0; }
+.kq-resp-label { color: #7eb8ff; font-size: 0.78rem; font-weight: 600; }
+.kq-remove-q { float: right; background: none; border: none; color: #e74c3c; cursor: pointer; font-size: 0.85rem; }
+#kq-submit-status { font-size: 0.82rem; margin-top: 8px; }
+{% endblock %}
+
+{% block content %}
+<div class="kq-wrap">
+    <h1>Manage Questions</h1>
+    <div style="margin-bottom:12px;"><a href="{% url 'king_dashboard' %}" style="color:#7eb8ff;font-size:0.85rem;">&larr; Back to King Admin</a></div>
+
+    <!-- Step 1: Location picker -->
+    <div class="kq-section">
+        <h2>1. Pick Location</h2>
+        <div class="kq-picker-bar">
+            <select id="kq-state">
+                <option value="">-- State --</option>
+                {% for code, name in states.items %}
+                <option value="{{ code }}">{{ name }}</option>
+                {% endfor %}
+            </select>
+            <select id="kq-county" disabled>
+                <option value="">-- County --</option>
+            </select>
+            <span id="kq-loading" style="color:#888;font-size:0.8rem;display:none;">Loading...</span>
+        </div>
+    </div>
+
+    <!-- Step 2: Official selector -->
+    <div class="kq-section" id="kq-officials-section" style="display:none;">
+        <h2>2. Select Officials <span id="kq-off-count" style="color:#888;font-size:0.82rem;"></span></h2>
+        <div class="kq-bulk-actions">
+            <button class="kq-btn kq-btn-toggle-on" id="kq-select-all">Select All</button>
+            <button class="kq-btn kq-btn-toggle-off" id="kq-clear-all">Clear</button>
+        </div>
+        <div class="kq-officials-grid" id="kq-officials-grid"></div>
+    </div>
+
+    <!-- Step 3: Write questions + responses -->
+    <div class="kq-section" id="kq-questions-section" style="display:none;">
+        <h2>3. Write Questions &amp; Responses</h2>
+        <div id="kq-question-blocks"></div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+            <button class="kq-btn kq-btn-toggle-on" id="kq-add-question">+ Add Question</button>
+            <button class="kq-btn" id="kq-submit-all" style="background:#7eb8ff;color:#0f1117;">Submit All</button>
+            <button class="kq-btn" id="kq-send-email" style="background:#4caf7d;color:#0f1117;">Send Emails</button>
+        </div>
+        <div id="kq-submit-status"></div>
+    </div>
+
+    <!-- Existing questions table -->
+    <div class="kq-section">
+        <h2>All Questions</h2>
+        {% if questions %}
+        <table class="kq-table">
+            <tr><th>Office</th><th>Question</th><th>Active</th><th>Cand</th><th>Incumb</th><th>AMA</th><th></th></tr>
+            {% for q in questions %}
+            <tr id="q-row-{{ q.pk }}">
+                <td style="white-space:nowrap;">{{ q.office.name }}</td>
+                <td>{{ q.text|truncatechars:80 }}{% if q.context %}<br><span style="color:#666;font-size:0.78em;">{{ q.context|truncatechars:60 }}</span>{% endif %}</td>
+                <td>{% if q.is_active %}<span style="color:#4caf7d;">Yes</span>{% else %}<span style="color:#e74c3c;">No</span>{% endif %}</td>
+                <td><button class="kq-btn {% if q.show_to_candidates %}kq-btn-toggle-on{% else %}kq-btn-toggle-off{% endif %}" data-action="toggle-field" data-pk="{{ q.pk }}" data-field="show_to_candidates" style="font-size:0.68rem;">{% if q.show_to_candidates %}On{% else %}Off{% endif %}</button></td>
+                <td><button class="kq-btn {% if q.show_to_incumbents %}kq-btn-toggle-on{% else %}kq-btn-toggle-off{% endif %}" data-action="toggle-field" data-pk="{{ q.pk }}" data-field="show_to_incumbents" style="font-size:0.68rem;">{% if q.show_to_incumbents %}On{% else %}Off{% endif %}</button></td>
+                <td><button class="kq-btn {% if q.show_in_ama %}kq-btn-toggle-on{% else %}kq-btn-toggle-off{% endif %}" data-action="toggle-field" data-pk="{{ q.pk }}" data-field="show_in_ama" style="font-size:0.68rem;">{% if q.show_in_ama %}On{% else %}Off{% endif %}</button></td>
+                <td>
+                    <button class="kq-btn {% if q.is_active %}kq-btn-toggle-off{% else %}kq-btn-toggle-on{% endif %}"
+                            data-action="toggle-question" data-pk="{{ q.pk }}">
+                        {% if q.is_active %}Deactivate{% else %}Activate{% endif %}
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <div style="color:#555;font-size:0.85rem;">No questions yet.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% load static %}
+<script type="application/json" id="county-data">{{ county_json|safe }}</script>
+<script src="{% static 'js/king_questions.js' %}?v=4"></script>
+{% endblock %}

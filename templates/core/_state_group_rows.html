@@ -1,0 +1,64 @@
+{% for row in rows %}
+{% if has_localities %}{% ifchanged row.locality %}
+<tr class="locality-header group-rows-{{ level }} loaded-rows" data-level="{{ level }}" data-action="toggle-locality" style="cursor:pointer;">
+    <td colspan="4" class="locality-label"><span class="loc-icon">&#9660;</span> {{ row.locality }}</td>
+</tr>
+{% endifchanged %}{% endif %}
+{% if row.official %}
+<tr class="county-row group-rows-{{ level }} locality-rows loaded-rows{% if row.official.status == 'candidate' %} candidate-row{% endif %}"
+    data-official-pk="{{ row.official.pk }}"
+    data-level="{{ level }}"
+    data-good="{{ row.good_count }}" data-bad="{{ row.bad_count }}"
+    data-questionable="{{ row.q_count }}" data-neutral="{{ row.neutral_count }}"
+    data-ev-total="{{ row.ev_total }}"
+    {% if row.official.status == 'candidate' %}style="display:none;background:#1a1a10;margin-left:8px;"{% elif row.official.status == 'deceased' or row.official.status == 'former' %}style="opacity:0.4;"{% endif %}>
+    <td style="padding:4px 6px;vertical-align:middle;{% if row.official.status == 'candidate' %}padding-left:18px;{% endif %}">
+        <div class="photo-avatar" data-pk="{{ row.official.pk }}"
+            style="width:28px;height:28px;border-radius:50%;overflow:hidden;cursor:pointer;border:1px solid {% if row.official.status == 'candidate' %}#d4a843{% else %}#444{% endif %};background:#2a2a3e;display:flex;align-items:center;justify-content:center;font-size:0.7em;color:#555;flex-shrink:0;">
+            {% if row.official.photo %}<img src="{{ row.official.photo.url }}" style="width:100%;height:100%;object-fit:cover;">{% else %}+{% endif %}
+        </div>
+        <input type="file" class="photo-file-input" data-pk="{{ row.official.pk }}" accept="image/*" style="display:none;">
+    </td>
+    <td class="office-cell">{% if row.official.status == 'candidate' %}<span style="font-size:0.72em;color:#d4a843;font-style:italic;">&#8627; challenging</span>{% else %}<span class="tooltip-trigger" data-district-pk="{{ row.district.pk }}" data-office="{{ row.office_name|escapejs }}" data-description="{{ row.office_description|escapejs }}" data-name="{{ row.official.first_name }} {{ row.official.last_name }}" data-photo="{% if row.official.photo %}{{ row.official.photo.url }}{% endif %}" data-vacant="0">{{ row.office_name }}</span>{% endif %}</td>
+    <td class="name-cell" data-action="name-click"
+        data-pk="{{ row.official.pk }}"
+        data-first="{{ row.official.first_name }}"
+        data-middle="{{ row.official.middle_name }}"
+        data-last="{{ row.official.last_name }}"
+        data-suffix="{{ row.official.suffix }}"
+        data-party="{{ row.official.party }}">
+        <span class="party-dot party-{% if row.official.party == 'republican' %}r{% elif row.official.party == 'democrat' %}d{% elif row.official.party == 'independent' %}i{% elif row.official.party == 'libertarian' %}l{% elif row.official.party == 'green' %}g{% else %}u{% endif %}">({% if row.official.party == 'republican' %}R{% elif row.official.party == 'democrat' %}D{% elif row.official.party == 'independent' %}I{% elif row.official.party == 'libertarian' %}L{% elif row.official.party == 'green' %}G{% elif row.official.party == 'unknown' %}?{% else %}{{ row.official.get_party_display|first }}{% endif %})</span>
+        <span class="name-text" data-pk="{{ row.official.pk }}" style="padding:0 2px;">{{ row.official.first_name }} {{ row.official.last_name }}{% if row.official.suffix %} {{ row.official.suffix }}{% endif %}</span>
+        {% if row.official.status == 'candidate' %}<span style="font-size:0.65em;font-weight:700;color:#d4a843;margin-left:6px;text-transform:uppercase;letter-spacing:0.05em;">CANDIDATE</span>{% elif row.official.status == 'deceased' %}<span style="font-size:0.65em;font-weight:700;color:#e74c3c;margin-left:6px;text-transform:uppercase;letter-spacing:0.05em;">DECEASED</span>{% elif row.official.status == 'former' %}<span style="font-size:0.65em;font-weight:700;color:#d4a843;margin-left:6px;text-transform:uppercase;letter-spacing:0.05em;">FORMER</span>{% endif %}
+        <span class="verdict-pips">
+            {% if row.good_count %}<span class="tag-positive" title="{{ row.good_count }} positive">{{ row.good_count }}</span>{% endif %}
+            {% if row.bad_count %}<span class="tag-bad" title="{{ row.bad_count }} bad">{{ row.bad_count }}</span>{% endif %}
+            {% if row.q_count %}<span class="tag-questionable" title="{{ row.q_count }} questionable">{{ row.q_count }}</span>{% endif %}
+            {% if row.neutral_count %}<span class="tag-neutral" title="{{ row.neutral_count }} neutral">{{ row.neutral_count }}</span>{% endif %}
+            {% if not row.good_count and not row.bad_count and not row.q_count and not row.neutral_count %}
+                {% if row.ev_total %}<span class="ev-badge" title="{{ row.ev_total }} evidence">{{ row.ev_total }}</span>{% endif %}
+            {% endif %}
+        </span>
+        {% if row.official.email %}<span class="ama-row-btn" style="display:none;cursor:pointer;font-size:0.68em;font-weight:700;color:#0f1117;background:#4caf7d;border-radius:3px;padding:1px 5px;margin-left:6px;user-select:none;" data-action="open-ama" data-official-pk="{{ row.official.pk }}" data-email="{{ row.official.email }}" data-name="{{ row.official.first_name }} {{ row.official.last_name }}" data-office="{{ row.office_name|escapejs }}">AMA</span>{% endif %}
+    </td>
+    <td class="date-cell">
+        {% if row.district.general_date %}{{ row.district.general_date|date:"M j, Y" }}
+        {% elif row.district.primary_date %}{{ row.district.primary_date|date:"M j, Y" }}
+        {% else %}<span style="color:#444;">&mdash;</span>{% endif %}
+    </td>
+</tr>
+{% else %}
+<tr class="county-row group-rows-{{ level }} locality-rows vacant-row loaded-rows"
+    data-level="{{ level }}">
+    <td style="padding:4px 6px;vertical-align:middle;">
+        <div style="width:28px;height:28px;border-radius:50%;border:1px dashed #333;background:#1e1e2e;flex-shrink:0;"></div>
+    </td>
+    <td class="office-cell"><span class="tooltip-trigger" data-district-pk="{{ row.district.pk }}" data-office="{{ row.office_name|escapejs }}" data-description="{{ row.office_description|escapejs }}" data-name="" data-photo="" data-vacant="1" data-vacancy-hint="{{ row.vacancy_hint|escapejs }}">{{ row.office_name }}</span></td>
+    <td class="name-cell vacant-label" data-action="vacant-click" data-district-pk="{{ row.district.pk }}" style="cursor:pointer;">Vacant</td>
+    <td class="date-cell">
+        {% if row.district.general_date %}{{ row.district.general_date|date:"M j, Y" }}
+        {% else %}<span style="color:#444;">&mdash;</span>{% endif %}
+    </td>
+</tr>
+{% endif %}
+{% endfor %}

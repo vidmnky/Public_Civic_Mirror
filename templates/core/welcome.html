@@ -1,0 +1,190 @@
+{% extends "core/base.html" %}
+
+{% block title %}{% if official %}Welcome, {{ official.first_name }} — Civic Mirror{% else %}Civic Mirror{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+.w-wrap { max-width: 600px; margin: 0 auto; padding: 20px 16px; }
+
+/* Error / expired */
+.w-error { text-align: center; padding: 40px 20px; }
+.w-error h2 { color: #e74c3c; margin-bottom: 12px; }
+.w-error p { color: #888; }
+
+/* Success */
+.w-success { text-align: center; padding: 40px 20px; }
+.w-success h2 { color: #27ae60; margin-bottom: 12px; }
+.w-success p { color: #888; font-size: 0.9rem; }
+
+/* Official card */
+.w-card {
+    background: #1a1d27; border: 1px solid #333; border-radius: 10px;
+    padding: 20px; margin-bottom: 24px; display: flex; gap: 16px; align-items: flex-start;
+}
+.w-photo {
+    width: 80px; height: 80px; border-radius: 8px; object-fit: cover;
+    background: #2a2d37; flex-shrink: 0;
+}
+.w-photo-placeholder {
+    width: 80px; height: 80px; border-radius: 8px; background: #2a2d37;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; color: #555; flex-shrink: 0;
+}
+.w-info h2 { font-size: 1.1rem; color: #e0e0e0; margin-bottom: 4px; }
+.w-info p { font-size: 0.85rem; color: #888; margin-bottom: 2px; }
+.w-profile-link { font-size: 0.82rem; color: #7eb8ff; margin-top: 6px; display: inline-block; }
+
+/* Section headers */
+.w-section { margin-bottom: 24px; }
+.w-section h3 { font-size: 0.95rem; color: #7eb8ff; margin-bottom: 8px; border-bottom: 1px solid #333; padding-bottom: 6px; }
+
+/* Form elements */
+.w-form label { display: block; font-size: 0.82rem; color: #999; margin-bottom: 4px; margin-top: 14px; }
+.w-form input, .w-form textarea {
+    width: 100%; padding: 10px; font-size: 0.95rem; border: 1px solid #444;
+    border-radius: 6px; background: #1a1d27; color: #e0e0e0;
+}
+.w-form textarea { min-height: 100px; resize: vertical; font-family: inherit; }
+.w-form .w-hint { font-size: 0.75rem; color: #666; margin-top: 2px; }
+
+/* Question cards */
+.w-question { background: #16213e; border: 1px solid #2a3f5f; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+.w-question p { font-size: 0.9rem; color: #ccc; margin-bottom: 6px; }
+.w-question .w-q-context { font-size: 0.78rem; color: #666; margin-bottom: 8px; font-style: italic; }
+.w-question textarea { min-height: 80px; }
+
+/* Contact grid */
+.w-contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+@media (max-width: 480px) { .w-contact-grid { grid-template-columns: 1fr; } }
+
+/* Submit button */
+.w-submit {
+    display: block; width: 100%; padding: 14px; margin-top: 24px; font-size: 1rem;
+    font-weight: 700; color: #fff; background: #27ae60; border: none;
+    border-radius: 8px; cursor: pointer; min-height: 50px;
+}
+.w-submit:hover { background: #2ecc71; }
+
+/* Review notice */
+.w-notice {
+    background: #1a2640; border: 1px solid #2a3f5f; border-radius: 8px;
+    padding: 12px 16px; margin-bottom: 20px; font-size: 0.82rem; color: #7eb8ff;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="w-wrap">
+
+{% if error %}
+    <div class="w-error">
+        <h2>Link Invalid</h2>
+        <p>{{ error }}</p>
+        <p style="margin-top:16px;"><a href="/">Go to Civic Mirror</a></p>
+    </div>
+
+{% elif success %}
+    <div class="w-success">
+        <h2>Thank You, {{ official.first_name }}!</h2>
+        <p>Your information has been submitted for review.</p>
+        {% if edits_created %}<p style="margin-top:8px;">{{ edits_created }} profile update{{ edits_created|pluralize }} submitted.</p>{% endif %}
+        {% if responses_created %}<p>{{ responses_created }} question response{{ responses_created|pluralize }} submitted.</p>{% endif %}
+        <p style="margin-top:16px;color:#666;">Our team will review your submissions and publish approved changes to your profile.</p>
+        <p style="margin-top:16px;"><a href="/official/{{ official.pk }}/">View your profile</a></p>
+    </div>
+
+{% else %}
+    <!-- Official card -->
+    <div class="w-card">
+        {% if official.photo %}
+        <img src="{{ official.photo.url }}" alt="{{ official.first_name }}" class="w-photo">
+        {% else %}
+        <div class="w-photo-placeholder">&#128100;</div>
+        {% endif %}
+        <div class="w-info">
+            <h2>{{ official.first_name }} {{ official.last_name }}{% if official.suffix %} {{ official.suffix }}{% endif %}</h2>
+            {% if official.office %}<p>{{ official.office.name }}</p>{% endif %}
+            {% if official.district %}<p>{{ official.district.name }} — {{ official.district.state }}</p>{% endif %}
+            {% if official.party and official.party != 'unknown' %}<p style="text-transform:capitalize;">{{ official.party }}</p>{% endif %}
+            <a href="/official/{{ official.pk }}/" class="w-profile-link">View your public profile &#8594;</a>
+        </div>
+    </div>
+
+    <div class="w-notice">
+        All submissions are reviewed by our team before appearing publicly. Nothing goes live without review.
+    </div>
+
+    <form method="post" class="w-form">
+        {% csrf_token %}
+
+        <!-- Biography & Platform -->
+        <div class="w-section">
+            <h3>About You</h3>
+            <label>Biography</label>
+            <textarea name="biography" placeholder="Tell constituents about your background, experience, and what drives you...">{{ official.biography }}</textarea>
+            <div class="w-hint">A few sentences about your background and experience.</div>
+
+            <label>Platform Statement</label>
+            <textarea name="platform_text" placeholder="What are your key priorities and policy positions?">{{ official.platform_text }}</textarea>
+            <div class="w-hint">Your key priorities and what you're working on.</div>
+        </div>
+
+        <!-- Questions -->
+        {% if questions %}
+        <div class="w-section">
+            <h3>Constituent Questions</h3>
+            <p style="font-size:0.82rem;color:#888;margin-bottom:12px;">These questions were curated for your office. Your answers help constituents understand your positions.</p>
+            {% for q in questions %}
+            <div class="w-question">
+                <p>{{ q.text }}</p>
+                {% if q.context %}<div class="w-q-context">{{ q.context }}</div>{% endif %}
+                <textarea name="question_{{ q.pk }}" placeholder="Your response...">{{ q.existing_response }}</textarea>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Contact Info -->
+        <div class="w-section">
+            <h3>Contact Information</h3>
+            <p style="font-size:0.82rem;color:#888;margin-bottom:8px;">Help constituents reach you. All contact info is reviewed before publishing.</p>
+
+            <div class="w-contact-grid">
+                <div>
+                    <label>Email</label>
+                    <input type="email" name="email" value="{{ official.email }}" placeholder="official@email.com">
+                </div>
+                <div>
+                    <label>Phone</label>
+                    <input type="tel" name="phone" value="{{ official.phone }}" placeholder="(555) 555-5555">
+                </div>
+                <div>
+                    <label>Website</label>
+                    <input type="url" name="website" value="{{ official.website }}" placeholder="https://yoursite.com">
+                </div>
+                <div>
+                    <label>Facebook</label>
+                    <input type="url" name="facebook" value="{{ official.facebook }}" placeholder="https://facebook.com/...">
+                </div>
+                <div>
+                    <label>Twitter / X</label>
+                    <input type="url" name="twitter" value="{{ official.twitter }}" placeholder="https://x.com/...">
+                </div>
+                <div>
+                    <label>Instagram</label>
+                    <input type="url" name="instagram" value="{{ official.instagram }}" placeholder="https://instagram.com/...">
+                </div>
+                <div>
+                    <label>YouTube</label>
+                    <input type="url" name="youtube" value="{{ official.youtube }}" placeholder="https://youtube.com/...">
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="w-submit">Submit for Review</button>
+        <p style="text-align:center;font-size:0.78rem;color:#666;margin-top:8px;">Your submissions will be reviewed before appearing publicly.</p>
+    </form>
+{% endif %}
+
+</div>
+{% endblock %}

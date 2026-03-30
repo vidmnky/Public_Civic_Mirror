@@ -1,0 +1,323 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}{{ item.title|truncatewords:12 }} — Civic Mirror{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ item.title|truncatewords:12 }} — Civic Mirror{% endblock %}
+{% block og_description %}{{ og_desc|truncatewords:30 }}{% endblock %}
+{% block meta_description %}{{ og_desc|truncatewords:30 }}{% endblock %}
+
+{% block extra_head %}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "{{ item.title|truncatewords:20 }}",
+    "datePublished": "{{ item.created_at|date:'c' }}",
+    {% if item.source_date %}"dateModified": "{{ item.source_date|date:'c' }}",{% endif %}
+    "publisher": {
+        "@type": "Organization",
+        "name": "Civic Mirror",
+        "url": "https://civic-mirror.com"
+    }{% if primary_official %},
+    "about": {
+        "@type": "Person",
+        "name": "{{ primary_official.first_name }} {{ primary_official.last_name }}"{% if primary_official.office %},
+        "jobTitle": "{{ primary_official.office.name }}"{% endif %}
+    }{% endif %}{% if issues %},
+    "keywords": "{% for issue in issues %}{{ issue.name }}{% if not forloop.last %}, {% endif %}{% endfor %}"{% endif %}
+}
+</script>
+{% if embed_type == 'youtube' %}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "{{ item.title|truncatewords:20 }}",
+    "description": "{{ og_desc|truncatewords:30 }}",
+    "uploadDate": "{{ item.created_at|date:'c' }}",
+    "contentUrl": "{{ item.external_url }}",
+    "embedUrl": "{{ embed_url }}",
+    "thumbnailUrl": "https://img.youtube.com/vi/{{ embed_url|cut:'https://www.youtube.com/embed/' }}/hqdefault.jpg"
+}
+</script>
+{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+.ev-detail-wrap {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 24px 20px;
+}
+.ev-breadcrumb {
+    margin-bottom: 20px;
+    font-size: 0.85rem;
+    color: #9ca3af;
+}
+.ev-breadcrumb a { color: #7eb8ff; text-decoration: none; }
+.ev-breadcrumb a:hover { text-decoration: underline; }
+.ev-header {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+.ev-header .verdict-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+.verdict-tag.bad { background: rgba(231,76,60,0.2); color: #e74c3c; }
+.verdict-tag.questionable { background: rgba(243,156,18,0.2); color: #f39c12; }
+.verdict-tag.positive { background: rgba(76,175,125,0.2); color: #4caf7d; }
+.verdict-tag.neutral { background: rgba(126,184,247,0.2); color: #7eb8f7; }
+.ev-header .type-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: #2a2d37;
+    color: #9ca3af;
+    text-transform: uppercase;
+}
+.ev-header .ev-date {
+    font-size: 0.82rem;
+    color: #6b7280;
+}
+.ev-detail-wrap h1 {
+    font-size: 1.4rem;
+    color: #e0e0e0;
+    margin-bottom: 16px;
+    line-height: 1.4;
+}
+.ev-embed {
+    margin-bottom: 20px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #000;
+}
+.ev-embed iframe {
+    width: 100%;
+    border: none;
+}
+.ev-embed iframe.yt-embed { aspect-ratio: 16/9; }
+.ev-embed iframe.fb-embed-landscape { aspect-ratio: 16/9; }
+.ev-embed iframe.fb-embed-reel { aspect-ratio: 9/16; max-height: 600px; }
+.ev-embed iframe.tt-embed { aspect-ratio: 9/16; max-height: 600px; }
+.ev-embed iframe.ig-embed { aspect-ratio: 4/5; max-height: 600px; }
+.ev-embed img {
+    max-width: 100%;
+    display: block;
+}
+.ev-content {
+    color: #bbb;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    margin-bottom: 20px;
+    white-space: pre-wrap;
+}
+.ev-source {
+    background: #1a1d27;
+    border: 1px solid #2a2d37;
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    font-size: 0.85rem;
+    color: #9ca3af;
+}
+.ev-source a {
+    color: #7eb8ff;
+    text-decoration: none;
+    word-break: break-all;
+}
+.ev-source a:hover { text-decoration: underline; }
+.ev-officials {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+.ev-official-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: #1a1d27;
+    border: 1px solid #2a2d37;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    color: #e0e0e0;
+    text-decoration: none;
+    transition: border-color 0.15s;
+}
+.ev-official-pill:hover { border-color: #7eb8ff; }
+.ev-official-pill .pill-role {
+    font-size: 0.68rem;
+    color: #6b7280;
+    text-transform: uppercase;
+}
+.ev-official-pill .pill-office {
+    font-size: 0.72rem;
+    color: #9ca3af;
+}
+.ev-issues {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+.ev-issue-pill {
+    padding: 3px 10px;
+    border-radius: 10px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: #2a2d37;
+    color: #aaa;
+}
+.ev-share-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 14px 0;
+    border-top: 1px solid #2a2d37;
+    margin-bottom: 20px;
+}
+.ev-share-bar button, .ev-share-bar a {
+    padding: 6px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s;
+}
+.ev-share-bar .copy-btn {
+    background: #2a2d37;
+    color: #e0e0e0;
+    border: 1px solid #444;
+}
+.ev-share-bar .copy-btn:hover { background: #333; }
+.ev-share-bar .x-btn {
+    background: #1a1d27;
+    color: #e0e0e0;
+    border: 1px solid #444;
+}
+.ev-share-bar .x-btn:hover { background: #222; }
+.ev-share-bar .fb-btn {
+    background: #1a1d27;
+    color: #4267B2;
+    border: 1px solid #4267B2;
+}
+.ev-share-bar .fb-btn:hover { background: #1c2940; }
+.ev-back {
+    font-size: 0.85rem;
+    color: #7eb8ff;
+    text-decoration: none;
+}
+.ev-back:hover { text-decoration: underline; }
+@media (max-width: 768px) {
+    .ev-detail-wrap { padding: 16px 14px; }
+    .ev-detail-wrap h1 { font-size: 1.2rem; }
+}
+{% endblock %}
+
+{% block content %}
+<div class="ev-detail-wrap">
+    <div class="ev-breadcrumb">
+        <a href="{% url 'home' %}">All States</a>
+        {% if state_code %}
+            &rsaquo; <a href="{% url 'state_view' state_code %}">{{ state_name }}</a>
+        {% endif %}
+        {% if county %}
+            &rsaquo; <a href="{% url 'county_view' state_code county %}">{{ county }} County</a>
+        {% endif %}
+        {% if primary_official %}
+            &rsaquo; <a href="{% url 'official_detail' primary_official.pk %}">{{ primary_official.first_name }} {{ primary_official.last_name }}</a>
+        {% endif %}
+        &rsaquo; Evidence
+    </div>
+
+    <div class="ev-header">
+        {% if item.verdict != 'unrated' %}
+            <span class="verdict-tag {{ item.verdict }}">{{ item.get_verdict_display }}</span>
+        {% endif %}
+        <span class="type-badge">{{ item.get_media_type_display }}</span>
+        <span class="ev-date">{{ item.created_at|date:"M d, Y" }}</span>
+    </div>
+
+    <h1>{{ item.title }}</h1>
+
+    {% if embed_type == 'instagram' %}
+    <div class="ev-embed">
+        <blockquote class="instagram-media" data-instgrm-permalink="{{ item.external_url }}" data-instgrm-version="14" style="background:#1a1d27;border:1px solid #2a2d37;border-radius:6px;margin:0;max-width:540px;min-width:326px;padding:0;width:100%;"></blockquote>
+        <script async src="https://www.instagram.com/embed.js"></script>
+    </div>
+    {% elif embed_url %}
+    <div class="ev-embed">
+        {% if embed_type == 'youtube' %}
+            <iframe class="yt-embed" src="{{ embed_url }}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        {% elif embed_type == 'facebook_reel' %}
+            <iframe class="fb-embed-reel" src="{{ embed_url }}" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
+        {% elif embed_type == 'facebook' %}
+            <iframe class="fb-embed-landscape" src="{{ embed_url }}" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
+        {% elif embed_type == 'tiktok' %}
+            <iframe class="tt-embed" src="{{ embed_url }}" allowfullscreen loading="lazy"></iframe>
+        {% endif %}
+    </div>
+    {% elif item.media_type == 'screenshot' and item.file %}
+    <div class="ev-embed">
+        <img src="{{ item.file.url }}" alt="{{ item.title }}">
+    </div>
+    {% endif %}
+
+    {% if item.content_text %}
+    <div class="ev-content">{{ item.content_text }}</div>
+    {% endif %}
+
+    {% if item.source_name or item.source_url or item.source_date %}
+    <div class="ev-source">
+        {% if item.source_name %}<strong>{{ item.source_name }}</strong>{% endif %}
+        {% if item.source_date %} &middot; {{ item.source_date|date:"M d, Y" }}{% endif %}
+        {% if item.source_url %}<br><a href="{{ item.source_url }}" target="_blank" rel="noopener">{{ item.source_url|truncatechars:80 }}</a>{% endif %}
+        {% if item.external_url and item.external_url != item.source_url %}
+            <br><a href="{{ item.external_url }}" target="_blank" rel="noopener">Original link</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if tagged_officials %}
+    <div class="ev-officials">
+        {% for entry in tagged_officials %}
+        <a href="{% url 'official_detail' entry.official.pk %}" class="ev-official-pill">
+            <span>{{ entry.official.first_name }} {{ entry.official.last_name }}</span>
+            {% if entry.official.office %}<span class="pill-office">{{ entry.official.office.name }}</span>{% endif %}
+            {% if not entry.is_primary %}<span class="pill-role">{{ entry.role }}</span>{% endif %}
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if issues %}
+    <div class="ev-issues">
+        {% for issue in issues %}
+            <span class="ev-issue-pill">{{ issue.name }}</span>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="ev-share-bar">
+        <button type="button" class="copy-btn" onclick="navigator.clipboard.writeText(window.location.href).then(()=>{this.textContent='Copied!';setTimeout(()=>{this.textContent='Copy Link'},2000)})">Copy Link</button>
+        <a href="https://twitter.com/intent/tweet?url={{ request.build_absolute_uri|urlencode }}&text={{ item.title|truncatewords:15|urlencode }}" target="_blank" rel="noopener" class="x-btn">Share on X</a>
+        <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri|urlencode }}" target="_blank" rel="noopener" class="fb-btn">Share on Facebook</a>
+    </div>
+
+    {% if primary_official %}
+    <a href="{% url 'official_detail' primary_official.pk %}" class="ev-back">&larr; Back to {{ primary_official.first_name }} {{ primary_official.last_name }}'s profile</a>
+    {% endif %}
+</div>
+{% endblock %}

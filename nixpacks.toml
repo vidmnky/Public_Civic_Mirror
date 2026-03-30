@@ -1,0 +1,6 @@
+[phases.setup]
+aptPkgs = ["...", "ffmpeg"]
+
+[phases.playwright]
+dependsOn = ["install"]
+cmds = ["playwright install --with-deps chromium"]
